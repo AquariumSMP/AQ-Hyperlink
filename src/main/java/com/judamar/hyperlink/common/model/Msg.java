@@ -26,4 +26,12 @@ public final class Msg {
     public static final String NOTHING_ACTIVE = "hyperlink.msg.nothing_active";
     public static final String EXPORTED = "hyperlink.msg.exported";
     public static final String IMPORTED = "hyperlink.msg.imported";
+    public static final String GUI_TITLE = "hyperlink.msg.gui_title";
+    public static final String GUI_SEARCH_HINT = "hyperlink.msg.gui_search_hint";
+    public static final String GUI_ACTIVATE = "hyperlink.msg.gui_activate";
+    public static final String GUI_DEACTIVATE = "hyperlink.msg.gui_deactivate";
+    public static final String GUI_SEGMENTS = "hyperlink.msg.gui_segments";
+    public static final String GUI_CLOSE = "hyperlink.msg.gui_close";
+    public static final String GUI_NO_ROUTES = "hyperlink.msg.gui_no_routes";
+    public static final String GUI_NO_SERVER_MOD = "hyperlink.msg.gui_no_server_mod";
 }

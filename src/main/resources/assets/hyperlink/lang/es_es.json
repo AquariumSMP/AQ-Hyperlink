@@ -49,5 +49,13 @@
   "hyperlink.error.file_not_found": "No se encontró ese archivo en la carpeta hyperlink/import.",
   "hyperlink.error.file_too_big": "El archivo supera el máximo de 8 MiB.",
   "hyperlink.msg.exported": "Ruta «%s» exportada a hyperlink/export/%s.",
-  "hyperlink.msg.imported": "Ruta «%s» importada con %s tramo(s)."
+  "hyperlink.msg.imported": "Ruta «%s» importada con %s tramo(s).",
+  "hyperlink.msg.gui_title": "Rutas de Hyperlink",
+  "hyperlink.msg.gui_search_hint": "Buscar ruta…",
+  "hyperlink.msg.gui_activate": "Activar",
+  "hyperlink.msg.gui_deactivate": "Desactivar",
+  "hyperlink.msg.gui_close": "Cerrar",
+  "hyperlink.msg.gui_no_routes": "No hay rutas que mostrar.",
+  "hyperlink.msg.gui_no_server_mod": "Este servidor no tiene Hyperlink: no hay rutas compartidas.",
+  "hyperlink.msg.gui_segments": "%s tramo(s)"
 }
