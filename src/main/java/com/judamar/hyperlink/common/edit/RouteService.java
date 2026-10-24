@@ -22,10 +22,26 @@ import java.util.UUID;
 public final class RouteService {
     private final RouteStore store;
     private final Clock clock;
+    private final RouteListener listener;
 
     public RouteService(RouteStore store, Clock clock) {
+        this(store, clock, RouteListener.NONE);
+    }
+
+    public RouteService(RouteStore store, Clock clock, RouteListener listener) {
         this.store = store;
         this.clock = clock;
+        this.listener = listener;
+    }
+
+    private void persist(Route route) throws IOException {
+        store.save(route);
+        listener.saved(route);
+    }
+
+    private void remove(Route route) throws IOException {
+        store.delete(route.id());
+        listener.deleted(route);
     }
 
     public Route startDraft(UUID author, String name, Dimension dim) throws IOException {
@@ -35,7 +51,7 @@ public final class RouteService {
         var now = clock.instant();
         Route draft = new Route(UUID.randomUUID(), clean, author, Route.Status.DRAFT, 1, now, now,
                 List.of(new Segment(dim, List.of())));
-        store.save(draft);
+        persist(draft);
         return draft;
     }
 
@@ -81,13 +97,13 @@ public final class RouteService {
         Route draft = draftOf(author);
         Route closed = new Route(draft.id(), draft.name(), draft.authorUuid(), Route.Status.CLOSED,
                 draft.version(), draft.createdAt(), clock.instant(), draft.segments());
-        store.save(closed);
+        persist(closed);
         return closed;
     }
 
     public Route cancelDraft(UUID author) throws IOException {
         Route draft = draftOf(author);
-        store.delete(draft.id());
+        remove(draft);
         return draft;
     }
 
@@ -161,7 +177,7 @@ public final class RouteService {
 
     public Route delete(UUID viewer, String route) throws IOException {
         Route r = find(viewer, route);
-        store.delete(r.id());
+        remove(r);
         return r;
     }
 
@@ -210,7 +226,7 @@ public final class RouteService {
         int version = r.status() == Route.Status.CLOSED ? r.version() + 1 : r.version();
         Route next = new Route(r.id(), name, r.authorUuid(), r.status(), version, r.createdAt(), clock.instant(),
                 segments);
-        store.save(next);
+        persist(next);
         return next;
     }
 }

@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.WorldSavePath;
@@ -19,6 +20,7 @@ public final class HyperlinkServer {
 
     private static volatile RouteStore store;
     private static volatile RouteService service;
+    private static volatile RouteSync sync;
 
     public static Optional<RouteStore> store() {
         return Optional.ofNullable(store);
@@ -34,12 +36,19 @@ public final class HyperlinkServer {
             RouteStore s = new RouteStore(dir);
             int loaded = s.load().loaded();
             store = s;
-            service = new RouteService(s, Clock.systemUTC());
+            RouteSync routeSync = new RouteSync(server);
+            sync = routeSync;
+            service = new RouteService(s, Clock.systemUTC(), routeSync);
             HyperlinkMod.LOGGER.info("Hyperlink: {} route(s) loaded from {}", loaded, dir);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             store = null;
             service = null;
+            sync = null;
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            RouteSync current = sync;
+            if (current != null) current.remove(handler.getPlayer().getUuid());
         });
         HyperlinkCommands.register();
 
@@ -48,6 +57,7 @@ public final class HyperlinkServer {
             PacketByteBuf reply = PacketByteBufs.create();
             reply.writeVarInt(Protocol.VERSION);
             sender.sendPacket(Protocol.HANDSHAKE, reply);
+            if (sync != null && store != null) sync.add(player, store.all());
         });
     }
 }

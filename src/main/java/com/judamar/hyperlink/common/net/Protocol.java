@@ -10,4 +10,13 @@ public final class Protocol {
 
     /** Client -> server: empty hello. Server -> client: varint {@link #VERSION}. */
     public static final Identifier HANDSHAKE = new Identifier("hyperlink", "handshake");
+
+    /** Longest route JSON a packet may carry, in characters. */
+    public static final int MAX_ROUTE_JSON = 1_000_000;
+
+    /** Server -> client: one closed route as a JSON string ({@code RouteJson}); sent after the handshake and on every change. */
+    public static final Identifier ROUTE = new Identifier("hyperlink", "route");
+
+    /** Server -> client: UUID of a closed route that no longer exists. */
+    public static final Identifier ROUTE_REMOVED = new Identifier("hyperlink", "route_removed");
 }
