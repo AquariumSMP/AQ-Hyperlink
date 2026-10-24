@@ -4,6 +4,8 @@ import static com.judamar.hyperlink.TestRoutes.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.judamar.hyperlink.common.model.Dimension;
+import com.judamar.hyperlink.common.model.Errors;
+import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Route;
 import java.util.List;
 import java.util.UUID;
@@ -58,5 +60,97 @@ class CatalogTest {
         c.put(a);
         assertEquals(a, c.findByName("  vacasetas-STORAGE ").orElseThrow());
         assertTrue(c.findByName("otra").isEmpty());
+    }
+
+    @Test
+    void activate_setsTheOnlyActiveRoute() {
+        Catalog c = new Catalog();
+        Route a = closed("Vacasetas-Storage");
+        c.put(a);
+        assertTrue(c.active().isEmpty());
+        assertEquals(a, c.activate(" vacasetas-storage "));
+        assertEquals(a, c.active().orElseThrow());
+    }
+
+    @Test
+    void activate_unknownKeepsPrevious() {
+        Catalog c = new Catalog();
+        Route a = closed("a");
+        c.put(a);
+        c.activate("a");
+        InvalidRouteException e = assertThrows(InvalidRouteException.class, () -> c.activate("nope"));
+        assertEquals(Errors.ROUTE_NOT_FOUND, e.key());
+        assertEquals(a, c.active().orElseThrow());
+    }
+
+    @Test
+    void activate_replacesPrevious() {
+        Catalog c = new Catalog();
+        Route a = closed("a");
+        Route b = closed("b");
+        c.put(a);
+        c.put(b);
+        c.activate("a");
+        c.activate("b");
+        assertEquals(b, c.active().orElseThrow());
+    }
+
+    @Test
+    void deactivate_clearsAndReports() {
+        Catalog c = new Catalog();
+        c.put(closed("a"));
+        c.activate("a");
+        assertTrue(c.deactivate());
+        assertTrue(c.active().isEmpty());
+        assertFalse(c.deactivate());
+    }
+
+    @Test
+    void put_newVersionIsSeenThroughActive() {
+        Catalog c = new Catalog();
+        Route a = closed("a");
+        c.put(a);
+        c.activate("a");
+        c.put(withVersion(a, 7));
+        assertEquals(7, c.active().orElseThrow().version());
+    }
+
+    @Test
+    void remove_activeRouteDeactivates_otherKeepsActive() {
+        Catalog c = new Catalog();
+        Route a = closed("a");
+        Route b = closed("b");
+        c.put(a);
+        c.put(b);
+        c.activate("a");
+        c.remove(b.id());
+        assertEquals(a, c.active().orElseThrow());
+        c.remove(a.id());
+        assertTrue(c.active().isEmpty());
+    }
+
+    @Test
+    void clear_deactivates() {
+        Catalog c = new Catalog();
+        c.put(closed("a"));
+        c.activate("a");
+        c.clear();
+        assertTrue(c.active().isEmpty());
+    }
+
+    @Test
+    void revision_changesOnEveryMutation() {
+        Catalog c = new Catalog();
+        Route a = closed("a");
+        int r0 = c.revision();
+        c.put(a);
+        int r1 = c.revision();
+        c.activate("a");
+        int r2 = c.revision();
+        c.deactivate();
+        int r3 = c.revision();
+        c.remove(a.id());
+        int r4 = c.revision();
+        assertTrue(r0 < r1 && r1 < r2 && r2 < r3 && r3 < r4);
     }
 }

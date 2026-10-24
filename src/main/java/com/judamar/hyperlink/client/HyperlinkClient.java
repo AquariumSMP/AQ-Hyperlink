@@ -17,6 +17,8 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 public class HyperlinkClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        HyperlinkClientCommands.register();
+
         ClientPlayNetworking.registerGlobalReceiver(Protocol.HANDSHAKE, (client, handler, buf, sender) -> {
             try {
                 ClientState.setMode(Handshake.decide(Protocol.VERSION, OptionalInt.of(buf.readVarInt())));

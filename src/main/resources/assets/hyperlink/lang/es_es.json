@@ -41,5 +41,8 @@
   "hyperlink.msg.list_header": "Rutas — página %s de %s (%s en total)",
   "hyperlink.msg.list_entry": "• %s — %s tramo(s)",
   "hyperlink.msg.list_empty": "Todavía no hay rutas.",
-  "hyperlink.msg.search_empty": "Ninguna ruta coincide con «%s»."
+  "hyperlink.msg.search_empty": "Ninguna ruta coincide con «%s».",
+  "hyperlink.msg.activated": "Ruta «%s» activada.",
+  "hyperlink.msg.deactivated": "Ruta desactivada.",
+  "hyperlink.msg.nothing_active": "No hay ninguna ruta activa."
 }

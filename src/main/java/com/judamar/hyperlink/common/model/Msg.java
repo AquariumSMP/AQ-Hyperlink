@@ -21,4 +21,7 @@ public final class Msg {
     public static final String LIST_ENTRY = "hyperlink.msg.list_entry";
     public static final String LIST_EMPTY = "hyperlink.msg.list_empty";
     public static final String SEARCH_EMPTY = "hyperlink.msg.search_empty";
+    public static final String ACTIVATED = "hyperlink.msg.activated";
+    public static final String DEACTIVATED = "hyperlink.msg.deactivated";
+    public static final String NOTHING_ACTIVE = "hyperlink.msg.nothing_active";
 }
