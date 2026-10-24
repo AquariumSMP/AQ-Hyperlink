@@ -29,3 +29,6 @@ processResources {
 tasks.withType(JavaCompile).configureEach { options.release = 17 }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 test { useJUnitPlatform() }
+
+// Client and dedicated server in the same run/ rewrite each other's .fabric/processedMods (Xaero's then fails to start).
+loom { runs { server { runDir 'run-server' } } }

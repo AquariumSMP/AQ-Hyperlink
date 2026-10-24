@@ -8,9 +8,12 @@ One jar for client and server. Requires Java 17, Fabric Loader 0.19.5 and Fabric
 ```
 ./gradlew build      # compiles, runs the unit tests, writes build/libs/hyperlink-<version>.jar
 ./gradlew test
-./gradlew runServer  # dev dedicated server in run/ (set eula=true in run/eula.txt on first start)
+./gradlew runServer  # dev dedicated server in run-server/ (set eula=true in run-server/eula.txt on first start)
 ./gradlew runClient  # dev client; add --args="--server localhost --port 25565" to join a server on launch
 ```
+
+The dev server has its own folder because a client and a server in the same one rewrite each other's
+`.fabric/processedMods`, which makes Xaero's crash the client at start.
 
 The build needs a JDK 17 running Gradle: Loom 1.10.5 is the newest Loom that runs on Java 17.
 
