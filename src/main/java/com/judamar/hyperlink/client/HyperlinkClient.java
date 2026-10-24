@@ -1,9 +1,14 @@
 package com.judamar.hyperlink.client;
 
 import com.judamar.hyperlink.HyperlinkMod;
+import com.judamar.hyperlink.client.screen.RouteListScreen;
 import com.judamar.hyperlink.client.state.ClientState;
 import com.judamar.hyperlink.client.xaero.XaeroHooks;
+import com.judamar.hyperlink.common.catalog.Catalog;
+import com.judamar.hyperlink.common.model.Errors;
 import com.judamar.hyperlink.common.model.InvalidRouteException;
+import com.judamar.hyperlink.common.model.Msg;
+import com.judamar.hyperlink.common.model.Route;
 import com.judamar.hyperlink.common.net.ClientMode;
 import com.judamar.hyperlink.common.net.Handshake;
 import com.judamar.hyperlink.common.net.Protocol;
@@ -14,11 +19,13 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 public class HyperlinkClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        HyperlinkClientCommands.register();
         XaeroHooks.verify();
 
         ClientPlayNetworking.registerGlobalReceiver(Protocol.HANDSHAKE, (client, handler, buf, sender) -> {
@@ -53,6 +60,17 @@ public class HyperlinkClient implements ClientModInitializer {
             }
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(Protocol.ACTIVE, (client, handler, buf, sender) -> {
+            try {
+                UUID id = buf.readBoolean() ? buf.readUuid() : null;
+                client.execute(() -> setActive(client, id));
+            } catch (RuntimeException e) {
+                HyperlinkMod.LOGGER.warn("Hyperlink: ignored unreadable active packet: {}", e.toString());
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Protocol.OPEN_SCREEN, (client, handler, buf, sender) ->
+                client.execute(() -> client.setScreen(new RouteListScreen())));
+
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             ClientState.catalog().clear();
             ClientState.setMode(ClientMode.PENDING);
@@ -68,5 +86,23 @@ public class HyperlinkClient implements ClientModInitializer {
             ClientState.catalog().clear();
             ClientState.setMode(ClientMode.PENDING);
         });
+    }
+
+    /** Activation is local to this client (RN-009): the server only relays the command. */
+    private static void setActive(MinecraftClient client, UUID id) {
+        Catalog catalog = ClientState.catalog();
+        Text reply;
+        if (id == null) {
+            reply = Text.translatable(catalog.deactivate() ? Msg.DEACTIVATED : Msg.NOTHING_ACTIVE);
+        } else {
+            try {
+                Route route = catalog.get(id).orElseThrow(() -> new InvalidRouteException(Errors.ROUTE_NOT_FOUND));
+                catalog.activate(route.name());
+                reply = Text.translatable(Msg.ACTIVATED, route.name());
+            } catch (InvalidRouteException e) {
+                reply = Text.translatable(e.key(), e.args()).formatted(Formatting.RED);
+            }
+        }
+        if (client.player != null) client.player.sendMessage(reply, false);
     }
 }

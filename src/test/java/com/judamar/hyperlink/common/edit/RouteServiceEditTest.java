@@ -269,4 +269,12 @@ class RouteServiceEditTest {
         assertEquals(List.of("Borrador de A", VAC), svc.visibleRoutes(A).stream().map(Route::name).sorted().toList());
         assertEquals(List.of("Borrador de B", VAC), svc.visibleRoutes(B).stream().map(Route::name).sorted().toList());
     }
+
+    @Test
+    void closedByName_findsOnlyClosedRoutesIgnoringCaseAndSpaces() throws IOException {
+        svc.startDraft(A, "Borrador", OW);
+        assertEquals(vacId, svc.closedByName("  VACASETAS-storage ").id());
+        assertEquals(Errors.ROUTE_NOT_FOUND, key(() -> svc.closedByName("Borrador")));
+        assertEquals(Errors.ROUTE_NOT_FOUND, key(() -> svc.closedByName("No existe")));
+    }
 }

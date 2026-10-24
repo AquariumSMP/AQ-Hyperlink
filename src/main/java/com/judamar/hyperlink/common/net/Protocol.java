@@ -19,4 +19,14 @@ public final class Protocol {
 
     /** Server -> client: UUID of a closed route that no longer exists. */
     public static final Identifier ROUTE_REMOVED = new Identifier("hyperlink", "route_removed");
+
+    /**
+     * Server -> client: set (boolean true + UUID) or clear (boolean false) the player's active route. Activation
+     * lives on the client (RN-009); the server only relays the command, so that {@code /hyperlink} keeps one
+     * command tree (client commands with the same root would hide the server's subcommands).
+     */
+    public static final Identifier ACTIVE = new Identifier("hyperlink", "active");
+
+    /** Server -> client, empty: open the route list screen. */
+    public static final Identifier OPEN_SCREEN = new Identifier("hyperlink", "open_screen");
 }

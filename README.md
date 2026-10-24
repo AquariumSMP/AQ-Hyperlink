@@ -40,12 +40,15 @@ Segment and point numbers start at 1. Put a route name in quotes if it has space
 | `/hyperlink listar [<texto>] [<pagina>]` | Lists closed routes (10 per page), optionally filtered by a piece of the name (any case). |
 | `/hyperlink exportar <ruta>` | Writes `<world>/hyperlink/export/<name>.json`. |
 | `/hyperlink importar <archivo> [<nuevo nombre>]` | Creates a new route from `<world>/hyperlink/import/<archivo>`. Only name and segments are read; the id is always new. A taken name is rejected unless you give another one. Files over 8 MiB are refused. |
-| `/hyperlink` | Opens the route screen: search box, list, Activar / Desactivar (client side). |
-| `/hyperlink activar <ruta>` | Makes a route your active one (client side, one at a time; not saved between sessions). |
+| `/hyperlink` | Opens the route screen: search box, list, Activar / Desactivar. |
+| `/hyperlink activar <ruta>` | Makes a closed route your active one (one at a time; not saved between sessions). |
 | `/hyperlink desactivar` | Clears your active route. |
 
-`activar`, `desactivar` and the screen run on your client, using the routes the server sends when you join and whenever one
-changes (drafts are never sent). On a server without the mod the list is empty.
+Activation lives on your client only (nobody else sees it). The server relays `activar`, `desactivar` and the bare
+`/hyperlink` to your client, which keeps the routes the server sends when you join and whenever one changes (drafts are
+never sent). Every `/hyperlink` command is a server command on purpose: client commands with the same root would hide
+the server's subcommands, because Fabric only forwards a command to the server when its root is unknown to the client.
+On a server without the mod nothing is listed.
 
 Editing a closed route raises its `version` by 1; building a draft does not. Drafts are saved on every change and
 are only visible to their author.

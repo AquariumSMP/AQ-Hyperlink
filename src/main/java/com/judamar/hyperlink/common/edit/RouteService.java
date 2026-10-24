@@ -239,6 +239,13 @@ public final class RouteService {
         return file;
     }
 
+    /** A closed route by name, for activation: drafts are never activatable (RN-003). */
+    public Route closedByName(String name) {
+        return store.findByName(name)
+                .filter(r -> r.status() == Route.Status.CLOSED)
+                .orElseThrow(() -> new InvalidRouteException(Errors.ROUTE_NOT_FOUND));
+    }
+
     /** What {@code viewer} can see: every closed route and their own draft (RN-003). */
     public List<Route> visibleRoutes(UUID viewer) {
         return store.all().stream()

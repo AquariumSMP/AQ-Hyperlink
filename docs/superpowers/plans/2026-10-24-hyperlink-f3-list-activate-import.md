@@ -300,3 +300,12 @@ git tag -a h3 -m "H3: listing, search, activation, import and export"
 - **Types:** `Catalog` is created in T2 and extended in T3 and T5 (`revision()`); `RouteListener` is defined in T2 and used by T4's `importRoute` through the shared save path; `RouteQuery.quote` from T1 is used by T3's suggestions.
 - **Proportion:** four classes of pure logic with tests, three thin Fabric adapters (server sync, client commands, screen).
 - **Risks to watch live (T6):** client and server command trees sharing the `hyperlink` root (Fabric forwards unknown subcommands; if it does not, rename the client commands' root), and quoted-name tab completion.
+
+## Post-H3 correction
+
+The risk noted under "Self-review" happened: Fabric forwards a command to the server only when its root literal is unknown
+to the client tree (`ClientCommandInternals.isIgnoredException`), so client commands under `/hyperlink` made every server
+subcommand fail with "Incorrect argument for command". Found by the user after H3 when `/hyperlink nueva` stopped working.
+Fix: there are no client commands any more. `activar`, `desactivar` and the bare `/hyperlink` are server commands that
+send `hyperlink:active` / `hyperlink:open_screen` to the player's client, which applies and prints the result. Local mode
+(F6 T-040) will need client commands again and must give them a root that does not collide (or `requires` the local mode).

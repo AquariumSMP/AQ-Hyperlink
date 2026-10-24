@@ -11,6 +11,7 @@ import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Msg;
 import com.judamar.hyperlink.common.model.Point;
 import com.judamar.hyperlink.common.model.Route;
+import com.judamar.hyperlink.common.net.Protocol;
 import com.judamar.hyperlink.common.query.RouteQuery;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -27,11 +28,15 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.command.CommandSource;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -60,12 +65,25 @@ final class HyperlinkCommands {
 
     @FunctionalInterface
     interface Op {
+        /** The reply for the player, or null when the client prints its own. */
         Text apply(RouteService service, Caller caller) throws IOException;
     }
 
     static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 literal("hyperlink")
+                        .executes(c -> run(c, (svc, who) -> relay(who, Protocol.OPEN_SCREEN, PacketByteBufs.create())))
+                        .then(literal("activar").then(routeArg().executes(c -> run(c, (svc, who) -> {
+                            PacketByteBuf buf = PacketByteBufs.create();
+                            buf.writeBoolean(true);
+                            buf.writeUuid(svc.closedByName(route(c)).id());
+                            return relay(who, Protocol.ACTIVE, buf);
+                        }))))
+                        .then(literal("desactivar").executes(c -> run(c, (svc, who) -> {
+                            PacketByteBuf buf = PacketByteBufs.create();
+                            buf.writeBoolean(false);
+                            return relay(who, Protocol.ACTIVE, buf);
+                        })))
                         .then(literal("nueva").then(argument("nombre", StringArgumentType.greedyString())
                                 .executes(c -> run(c, (svc, who) -> {
                                     Route r = svc.startDraft(who.id(), StringArgumentType.getString(c, "nombre"), who.dimension());
@@ -221,6 +239,12 @@ final class HyperlinkCommands {
         return out;
     }
 
+    /** Sends a packet to the caller's client; the client prints the reply, so there is no server text (null). */
+    private static Text relay(Caller who, Identifier channel, PacketByteBuf buf) {
+        ServerPlayNetworking.send(who.player(), channel, buf);
+        return null;
+    }
+
     /** Points in the segment being drawn, the last one of a draft. */
     private static int currentPoints(Route draft) {
         List<?> points = draft.segments().get(draft.segments().size() - 1).points();
@@ -244,7 +268,8 @@ final class HyperlinkCommands {
             return 0;
         }
         try {
-            source.sendFeedback(op.apply(service.get(), new Caller(ctx, player)), false);
+            Text reply = op.apply(service.get(), new Caller(ctx, player));
+            if (reply != null) source.sendFeedback(reply, false);
             return 1;
         } catch (InvalidRouteException e) {
             source.sendError(Text.translatable(e.key(), e.args()));
