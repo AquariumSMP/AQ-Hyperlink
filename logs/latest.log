@@ -1,6 +1,0 @@
-[15:37:59] [Test worker/WARN]: Hyperlink: skipped route file 967909d9-d138-43a3-98d8-fc5c67b1ca13.json: name already used by another route: Misma
-[15:37:59] [Test worker/WARN]: Hyperlink: skipped route file 1e9e5f9a-00fb-4ad0-910a-349ab9d7a05b.json: java.nio.charset.MalformedInputException: Input length = 1
-[15:37:59] [Test worker/WARN]: Hyperlink: skipped route file 0c626eb1-6986-4dcd-9669-0c2ece71ab7a.json: hyperlink.error.json_malformed
-[15:37:59] [Test worker/WARN]: Hyperlink: skipped route file 5be226cf-5532-4607-9d2c-18f654a52179.json: hyperlink.error.json_malformed
-[15:37:59] [Test worker/WARN]: Hyperlink: skipped route file copy of 00000000-0000-0000-0000-0000000000a1.json: file name does not match route id 00000000-0000-0000-0000-0000000000a1
-[15:37:59] [Test worker/WARN]: Hyperlink: skipped route file 00000000-0000-0000-0000-0000000000a1.json: hyperlink.error.schema_newer

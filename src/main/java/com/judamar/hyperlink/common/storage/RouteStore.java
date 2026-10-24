@@ -84,6 +84,13 @@ public final class RouteStore {
         return Optional.ofNullable(routes.get(id));
     }
 
+    /** The open draft of {@code author}, if any (one per author). */
+    public Optional<Route> draftOf(UUID author) {
+        return routes.values().stream()
+                .filter(r -> r.status() == Route.Status.DRAFT && r.authorUuid().equals(author))
+                .findFirst();
+    }
+
     /** Case-insensitive, ignoring surrounding whitespace. */
     public Optional<Route> findByName(String name) {
         String wanted = nameKey(name);

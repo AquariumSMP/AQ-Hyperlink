@@ -18,4 +18,17 @@ public final class Errors {
     public static final String JSON_MALFORMED = "hyperlink.error.json_malformed";
     public static final String JSON_MISSING_FIELD = "hyperlink.error.json_missing_field";
     public static final String SCHEMA_NEWER = "hyperlink.error.schema_newer";
+    public static final String NO_DRAFT = "hyperlink.error.no_draft";
+    public static final String DRAFT_OPEN = "hyperlink.error.draft_open";
+    public static final String POINT_WRONG_DIMENSION = "hyperlink.error.point_wrong_dimension";
+    public static final String POINT_DUPLICATE = "hyperlink.error.point_duplicate";
+    public static final String NOTHING_TO_UNDO = "hyperlink.error.nothing_to_undo";
+    /** Args: min, max. */
+    public static final String POINT_INDEX_INVALID = "hyperlink.error.point_index_invalid";
+    /** Args: min, max. */
+    public static final String SEGMENT_INDEX_INVALID = "hyperlink.error.segment_index_invalid";
+    public static final String ROUTE_NOT_FOUND = "hyperlink.error.route_not_found";
+    public static final String NOT_ADMIN = "hyperlink.error.not_admin";
+    public static final String DIMENSION_UNSUPPORTED = "hyperlink.error.dimension_unsupported";
+    public static final String IO_ERROR = "hyperlink.error.io_error";
 }

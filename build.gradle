@@ -19,6 +19,11 @@ dependencies {
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand 'version': project.version }
+    // any other game language falls back to Spanish (RNF-011, CA-011.2)
+    from('src/main/resources/assets/hyperlink/lang/es_es.json') {
+        rename { 'en_us.json' }
+        into 'assets/hyperlink/lang'
+    }
 }
 
 tasks.withType(JavaCompile).configureEach { options.release = 17 }
