@@ -2,6 +2,7 @@ package com.judamar.hyperlink.client;
 
 import com.judamar.hyperlink.HyperlinkMod;
 import com.judamar.hyperlink.client.state.ClientState;
+import com.judamar.hyperlink.client.xaero.XaeroHooks;
 import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.net.ClientMode;
 import com.judamar.hyperlink.common.net.Handshake;
@@ -18,6 +19,7 @@ public class HyperlinkClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         HyperlinkClientCommands.register();
+        XaeroHooks.verify();
 
         ClientPlayNetworking.registerGlobalReceiver(Protocol.HANDSHAKE, (client, handler, buf, sender) -> {
             try {
