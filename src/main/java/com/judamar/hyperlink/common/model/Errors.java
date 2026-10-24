@@ -1,0 +1,21 @@
+package com.judamar.hyperlink.common.model;
+
+/** Translation keys (assets/hyperlink/lang/es_es.json) for every reason a route can be rejected. */
+public final class Errors {
+    private Errors() {}
+
+    public static final String NAME_EMPTY = "hyperlink.error.name_empty";
+    public static final String NAME_TOO_LONG = "hyperlink.error.name_too_long";
+    public static final String NAME_TAKEN = "hyperlink.error.name_taken";
+    public static final String POINT_OUT_OF_RANGE = "hyperlink.error.point_out_of_range";
+    public static final String POINT_MALFORMED = "hyperlink.error.point_malformed";
+    public static final String SEGMENT_TOO_SHORT = "hyperlink.error.segment_too_short";
+    public static final String SEGMENT_SAME_DIMENSION = "hyperlink.error.segment_same_dimension";
+    public static final String ROUTE_EMPTY = "hyperlink.error.route_empty";
+    public static final String TOO_MANY_POINTS = "hyperlink.error.too_many_points";
+    public static final String VERSION_INVALID = "hyperlink.error.version_invalid";
+    public static final String DIMENSION_UNKNOWN = "hyperlink.error.dimension_unknown";
+    public static final String JSON_MALFORMED = "hyperlink.error.json_malformed";
+    public static final String JSON_MISSING_FIELD = "hyperlink.error.json_missing_field";
+    public static final String SCHEMA_NEWER = "hyperlink.error.schema_newer";
+}

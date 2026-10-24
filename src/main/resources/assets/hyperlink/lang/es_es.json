@@ -1,1 +1,16 @@
-{}
+{
+  "hyperlink.error.name_empty": "El nombre de la ruta no puede estar vacío.",
+  "hyperlink.error.name_too_long": "El nombre de la ruta no puede superar los 64 caracteres.",
+  "hyperlink.error.name_taken": "Ya existe una ruta con ese nombre.",
+  "hyperlink.error.point_out_of_range": "Las coordenadas del punto están fuera del rango permitido.",
+  "hyperlink.error.point_malformed": "Un punto debe ser una lista de tres números enteros [x, y, z].",
+  "hyperlink.error.segment_too_short": "Cada tramo necesita al menos 2 puntos.",
+  "hyperlink.error.segment_same_dimension": "Dos tramos seguidos no pueden estar en la misma dimensión.",
+  "hyperlink.error.route_empty": "La ruta necesita al menos un tramo.",
+  "hyperlink.error.too_many_points": "La ruta supera el máximo de 10.000 puntos.",
+  "hyperlink.error.version_invalid": "La versión de la ruta debe ser un número entero mayor o igual a 1.",
+  "hyperlink.error.dimension_unknown": "Dimensión desconocida: usa overworld, nether o end.",
+  "hyperlink.error.json_malformed": "El archivo JSON no es válido.",
+  "hyperlink.error.json_missing_field": "Al archivo JSON le falta un campo obligatorio.",
+  "hyperlink.error.schema_newer": "El archivo usa una versión de formato más nueva que la que soporta este mod."
+}
