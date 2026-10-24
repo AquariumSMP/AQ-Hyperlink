@@ -50,6 +50,23 @@ changes (drafts are never sent). On a server without the mod the list is empty.
 Editing a closed route raises its `version` by 1; building a draft does not. Drafts are saved on every change and
 are only visible to their author.
 
+## Xaero's World Map (milestone H4)
+
+The active route (`/hyperlink activar`) is drawn on the World Map as a 2 px line with a green start marker and a red
+end marker on every segment, following zoom and panning. It draws the segments of the dimension the map is showing.
+
+- Supported exactly: **World Map 1.39.12** (and Minimap 25.2.10 for later). Any other version, or none, leaves Xaero's
+  untouched: one `WARN` names the detected and expected versions (nothing is logged if Xaero's is absent) and every
+  other Hyperlink feature works the same.
+- Log lines: `Hyperlink: Xaero's World Map hook active` at start-up when the mixin merged, and
+  `Hyperlink: drawing the active route on Xaero's World Map` the first time a route is drawn.
+- If drawing ever throws, one `ERROR` says so, drawing turns itself off for the session and the map keeps working.
+- `-Dhyperlink.xaero.profile=true` (JVM argument) logs the average drawing cost per frame every 600 frames.
+- Not done: **the Minimap** (RF-019, "Should"). Its renderer has no clean hook like the World Map's; the analysis is in
+  `docs/superpowers/plans/2026-10-24-hyperlink-f4-xaero-map.md`.
+- All Xaero's-specific code is in `com.judamar.hyperlink.client.xaero`; Xaero's is not a compile dependency (its classes
+  are reached by name and reflection), so the build needs none of its jars.
+
 ## Where routes live
 
 `<world folder>/hyperlink/routes/<route-id>.json`, one file per route, written atomically (`.json.tmp` then move).
