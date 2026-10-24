@@ -24,4 +24,6 @@ public final class Msg {
     public static final String ACTIVATED = "hyperlink.msg.activated";
     public static final String DEACTIVATED = "hyperlink.msg.deactivated";
     public static final String NOTHING_ACTIVE = "hyperlink.msg.nothing_active";
+    public static final String EXPORTED = "hyperlink.msg.exported";
+    public static final String IMPORTED = "hyperlink.msg.imported";
 }

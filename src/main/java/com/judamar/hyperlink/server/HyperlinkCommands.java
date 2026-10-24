@@ -18,10 +18,14 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.context.CommandContext;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.CommandSource;
 import net.minecraft.server.command.ServerCommandSource;
@@ -116,6 +120,17 @@ final class HyperlinkCommands {
                                         .executes(c -> run(c, (svc, who) -> list(svc, who, StringArgumentType.getString(c, "texto"), 1)))
                                         .then(argument("pagina", IntegerArgumentType.integer(1)).executes(c -> run(c, (svc, who) ->
                                                 list(svc, who, StringArgumentType.getString(c, "texto"), IntegerArgumentType.getInteger(c, "pagina")))))))
+                        .then(literal("exportar").then(routeArg().executes(c -> run(c, (svc, who) -> {
+                            Path out = svc.exportRoute(who.id(), route(c), HyperlinkServer.exportDir());
+                            return Text.translatable(Msg.EXPORTED, route(c), out.getFileName().toString());
+                        }))))
+                        .then(literal("importar").then(argument("archivo", StringArgumentType.string()).suggests(IMPORT_FILES)
+                                .executes(c -> run(c, (svc, who) -> imported(svc.importRoute(who.id(),
+                                        HyperlinkServer.importDir(), StringArgumentType.getString(c, "archivo"), Optional.empty()))))
+                                .then(argument("nuevo", StringArgumentType.greedyString()).executes(c -> run(c, (svc, who) ->
+                                        imported(svc.importRoute(who.id(), HyperlinkServer.importDir(),
+                                                StringArgumentType.getString(c, "archivo"),
+                                                Optional.of(StringArgumentType.getString(c, "nuevo")))))))))
                         .then(literal("deshacer").executes(c -> run(c, (svc, who) -> {
                             Route r = svc.undo(who.id());
                             return Text.translatable(Msg.UNDONE, currentPoints(r));
@@ -169,6 +184,25 @@ final class HyperlinkCommands {
         return CommandSource.suggestMatching(
                 service.get().visibleRoutes(player.getUuid()).stream().map(r -> RouteQuery.quote(r.name())).toList(), builder);
     };
+
+    /** The {@code *.json} files waiting in the import folder. */
+    private static final SuggestionProvider<ServerCommandSource> IMPORT_FILES = (ctx, builder) -> {
+        Path dir = HyperlinkServer.importDir();
+        List<String> names = new ArrayList<>();
+        if (dir != null && Files.isDirectory(dir)) {
+            try (Stream<Path> files = Files.list(dir)) {
+                files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".json")).sorted()
+                        .forEach(n -> names.add(RouteQuery.quote(n)));
+            } catch (IOException e) {
+                HyperlinkMod.LOGGER.warn("Hyperlink: could not list {}: {}", dir, e.toString());
+            }
+        }
+        return CommandSource.suggestMatching(names, builder);
+    };
+
+    private static Text imported(Route r) {
+        return Text.translatable(Msg.IMPORTED, r.name(), r.segments().size());
+    }
 
     private static RequiredArgumentBuilder<ServerCommandSource, String> routeArg() {
         return argument("ruta", StringArgumentType.string()).suggests(ROUTE_NAMES);

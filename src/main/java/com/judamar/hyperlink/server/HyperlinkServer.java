@@ -21,9 +21,21 @@ public final class HyperlinkServer {
     private static volatile RouteStore store;
     private static volatile RouteService service;
     private static volatile RouteSync sync;
+    private static volatile Path exportDir;
+    private static volatile Path importDir;
 
     public static Optional<RouteStore> store() {
         return Optional.ofNullable(store);
+    }
+
+    /** {@code <world>/hyperlink/export}; set while a world is running, together with {@link #service()}. */
+    static Path exportDir() {
+        return exportDir;
+    }
+
+    /** {@code <world>/hyperlink/import}. */
+    static Path importDir() {
+        return importDir;
     }
 
     public static Optional<RouteService> service() {
@@ -32,7 +44,10 @@ public final class HyperlinkServer {
 
     public static void init() {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-            Path dir = server.getSavePath(WorldSavePath.ROOT).normalize().resolve("hyperlink").resolve("routes");
+            Path root = server.getSavePath(WorldSavePath.ROOT).normalize().resolve("hyperlink");
+            Path dir = root.resolve("routes");
+            exportDir = root.resolve("export");
+            importDir = root.resolve("import");
             RouteStore s = new RouteStore(dir);
             int loaded = s.load().loaded();
             store = s;

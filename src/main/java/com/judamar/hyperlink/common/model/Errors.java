@@ -33,4 +33,7 @@ public final class Errors {
     public static final String IO_ERROR = "hyperlink.error.io_error";
     /** Args: min, max. */
     public static final String PAGE_INVALID = "hyperlink.error.page_invalid";
+    public static final String FILE_NAME_INVALID = "hyperlink.error.file_name_invalid";
+    public static final String FILE_NOT_FOUND = "hyperlink.error.file_not_found";
+    public static final String FILE_TOO_BIG = "hyperlink.error.file_too_big";
 }

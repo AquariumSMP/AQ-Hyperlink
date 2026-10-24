@@ -44,5 +44,10 @@
   "hyperlink.msg.search_empty": "Ninguna ruta coincide con «%s».",
   "hyperlink.msg.activated": "Ruta «%s» activada.",
   "hyperlink.msg.deactivated": "Ruta desactivada.",
-  "hyperlink.msg.nothing_active": "No hay ninguna ruta activa."
+  "hyperlink.msg.nothing_active": "No hay ninguna ruta activa.",
+  "hyperlink.error.file_name_invalid": "Nombre de archivo no válido: usa solo el nombre de un archivo .json de la carpeta hyperlink/import.",
+  "hyperlink.error.file_not_found": "No se encontró ese archivo en la carpeta hyperlink/import.",
+  "hyperlink.error.file_too_big": "El archivo supera el máximo de 8 MiB.",
+  "hyperlink.msg.exported": "Ruta «%s» exportada a hyperlink/export/%s.",
+  "hyperlink.msg.imported": "Ruta «%s» importada con %s tramo(s)."
 }

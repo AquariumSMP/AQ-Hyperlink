@@ -1,8 +1,5 @@
 package com.judamar.hyperlink.common.storage;
 
-import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
-import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
-
 import com.judamar.hyperlink.common.model.Errors;
 import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Route;
@@ -106,16 +103,7 @@ public final class RouteStore {
         if (findByName(route.name()).filter(other -> !other.id().equals(route.id())).isPresent()) {
             throw new InvalidRouteException(Errors.NAME_TAKEN);
         }
-        Files.createDirectories(dir);
-        Path target = dir.resolve(route.id() + EXT);
-        Path tmp = dir.resolve(route.id() + EXT + ".tmp");
-        try {
-            Files.writeString(tmp, RouteJson.toJson(route), StandardCharsets.UTF_8);
-            Files.move(tmp, target, ATOMIC_MOVE, REPLACE_EXISTING);
-        } catch (IOException e) {
-            Files.deleteIfExists(tmp);
-            throw e;
-        }
+        AtomicFile.write(dir.resolve(route.id() + EXT), RouteJson.toJson(route));
         routes.put(route.id(), route);
     }
 

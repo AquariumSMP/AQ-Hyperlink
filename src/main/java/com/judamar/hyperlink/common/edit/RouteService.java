@@ -6,11 +6,19 @@ import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Point;
 import com.judamar.hyperlink.common.model.Route;
 import com.judamar.hyperlink.common.model.Segment;
+import com.judamar.hyperlink.common.storage.AtomicFile;
+import com.judamar.hyperlink.common.storage.RouteJson;
 import com.judamar.hyperlink.common.storage.RouteStore;
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +28,9 @@ import java.util.UUID;
  * memory and disk as they were. Server thread only, like {@link RouteStore}.
  */
 public final class RouteService {
+    /** Import files above this are refused unread (a 10,000-point route is well under 1 MiB). */
+    public static final long MAX_IMPORT_BYTES = 8L * 1024 * 1024;
+
     private final RouteStore store;
     private final Clock clock;
     private final RouteListener listener;
@@ -179,6 +190,53 @@ public final class RouteService {
         Route r = find(viewer, route);
         remove(r);
         return r;
+    }
+
+    // ---- export / import (RF-029, RF-030) ----
+
+    /** Writes the route to {@code <exportDir>/<slug>.json}, replacing a previous export of the same name. */
+    public Path exportRoute(UUID viewer, String route, Path exportDir) throws IOException {
+        Route r = find(viewer, route);
+        String slug = r.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        Path target = exportDir.resolve((slug.isEmpty() ? "route" : slug) + ".json");
+        AtomicFile.write(target, RouteJson.toJson(r));
+        return target;
+    }
+
+    /**
+     * Creates a new closed route from {@code importDir/fileName}. Nothing in the file but name and segments is
+     * trusted: the id is fresh (a file can never overwrite a route), the importer is the author, version is 1.
+     */
+    public Route importRoute(UUID author, Path importDir, String fileName, Optional<String> newName) throws IOException {
+        Path file = importFile(importDir, fileName);
+        if (Files.size(file) > MAX_IMPORT_BYTES) throw new InvalidRouteException(Errors.FILE_TOO_BIG);
+        Route parsed;
+        try {
+            parsed = RouteJson.fromJson(Files.readString(file, StandardCharsets.UTF_8));
+        } catch (CharacterCodingException e) {
+            throw new InvalidRouteException(Errors.JSON_MALFORMED);
+        }
+        var now = clock.instant();
+        Route imported = new Route(UUID.randomUUID(), newName.orElse(parsed.name()), author, Route.Status.CLOSED, 1,
+                now, now, parsed.segments());
+        persist(imported);
+        return imported;
+    }
+
+    /** A bare {@code *.json} name inside {@code importDir}: no separators, no NUL, no traversal. */
+    private static Path importFile(Path importDir, String fileName) {
+        boolean bare = fileName.length() > ".json".length() && fileName.endsWith(".json")
+                && fileName.indexOf('/') < 0 && fileName.indexOf('\\') < 0 && fileName.indexOf('\0') < 0;
+        if (!bare) throw new InvalidRouteException(Errors.FILE_NAME_INVALID);
+        Path file;
+        try {
+            file = importDir.resolve(fileName).normalize();
+        } catch (InvalidPathException e) {
+            throw new InvalidRouteException(Errors.FILE_NAME_INVALID);
+        }
+        if (!file.startsWith(importDir.normalize())) throw new InvalidRouteException(Errors.FILE_NAME_INVALID);
+        if (!Files.isRegularFile(file)) throw new InvalidRouteException(Errors.FILE_NOT_FOUND);
+        return file;
     }
 
     /** What {@code viewer} can see: every closed route and their own draft (RN-003). */
