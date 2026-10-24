@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "route": {
+    "name": "Vacasetas-Storage", "version": 3,
+    "segments": [
+      { "dimension": "overworld", "points": [[100,64,200],[120,64,240]] },
+      { "dimension": "nether",    "points": [[15,70,30],[40,70,50]] },
+      { "dimension": "end",       "points": [[0,70,0],[30,70,10]] }
+    ]
+  }
+}
