@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperlink",
+  "version": "${version}",
+  "name": "Hyperlink",
+  "description": "Rutas de viaje entre dimensiones para AquariumSMP.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.judamar.hyperlink.HyperlinkMod"],
+    "client": ["com.judamar.hyperlink.client.HyperlinkClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~1.19.4",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
