@@ -72,7 +72,12 @@ public final class HyperlinkServer {
             PacketByteBuf reply = PacketByteBufs.create();
             reply.writeVarInt(Protocol.VERSION);
             sender.sendPacket(Protocol.HANDSHAKE, reply);
-            if (sync != null && store != null) sync.add(player, store.all());
+            // Fabric calls this on a network thread; RouteStore and RouteSync belong to the server thread.
+            server.execute(() -> {
+                RouteSync current = sync;
+                RouteStore routes = store;
+                if (current != null && routes != null) current.add(player, routes.all());
+            });
         });
     }
 }

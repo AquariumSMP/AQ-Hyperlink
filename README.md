@@ -14,9 +14,9 @@ One jar for client and server. Requires Java 17, Fabric Loader 0.19.5 and Fabric
 
 The build needs a JDK 17 running Gradle: Loom 1.10.5 is the newest Loom that runs on Java 17.
 
-## Commands (milestone H2)
+## Commands (milestones H2 and H3)
 
-Any player can run them; they work on dedicated servers and in single player / LAN. Names are a proposal (ERS P-15).
+The server commands can be run by any player; they work on dedicated servers and in single player / LAN. Names are a proposal (ERS P-15).
 Segment and point numbers start at 1. Put a route name in quotes if it has spaces. The console cannot run them
 (no position).
 
@@ -34,6 +34,15 @@ Segment and point numbers start at 1. Put a route name in quotes if it has space
 | `/hyperlink tramo borrar <ruta> <tramo>` | Deletes a segment (neighbours must not end up in the same dimension). |
 | `/hyperlink renombrar <ruta> <nuevo>` | Renames a route. |
 | `/hyperlink borrar <ruta> [confirmar]` | Deletes a route. |
+| `/hyperlink listar [<texto>] [<pagina>]` | Lists closed routes (10 per page), optionally filtered by a piece of the name (any case). |
+| `/hyperlink exportar <ruta>` | Writes `<world>/hyperlink/export/<name>.json`. |
+| `/hyperlink importar <archivo> [<nuevo nombre>]` | Creates a new route from `<world>/hyperlink/import/<archivo>`. Only name and segments are read; the id is always new. A taken name is rejected unless you give another one. Files over 8 MiB are refused. |
+| `/hyperlink` | Opens the route screen: search box, list, Activar / Desactivar (client side). |
+| `/hyperlink activar <ruta>` | Makes a route your active one (client side, one at a time; not saved between sessions). |
+| `/hyperlink desactivar` | Clears your active route. |
+
+`activar`, `desactivar` and the screen run on your client, using the routes the server sends when you join and whenever one
+changes (drafts are never sent). On a server without the mod the list is empty.
 
 Editing a closed route raises its `version` by 1; building a draft does not. Drafts are saved on every change and
 are only visible to their author.

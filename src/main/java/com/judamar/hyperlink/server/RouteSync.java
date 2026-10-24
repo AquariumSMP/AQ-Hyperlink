@@ -1,5 +1,6 @@
 package com.judamar.hyperlink.server;
 
+import com.judamar.hyperlink.HyperlinkMod;
 import com.judamar.hyperlink.common.edit.RouteListener;
 import com.judamar.hyperlink.common.model.Route;
 import com.judamar.hyperlink.common.net.Protocol;
@@ -28,9 +29,13 @@ final class RouteSync implements RouteListener {
 
     void add(ServerPlayerEntity player, Collection<Route> routes) {
         synced.add(player.getUuid());
+        int sent = 0;
         for (Route r : routes) {
-            if (r.status() == Route.Status.CLOSED) sendRoute(player, r);
+            if (r.status() != Route.Status.CLOSED) continue;
+            sendRoute(player, r);
+            sent++;
         }
+        HyperlinkMod.LOGGER.info("Hyperlink: sent {} route(s) to {}", sent, player.getName().getString());
     }
 
     void remove(UUID player) {
