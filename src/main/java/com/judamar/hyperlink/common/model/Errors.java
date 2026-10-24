@@ -28,7 +28,7 @@ public final class Errors {
     /** Args: min, max. */
     public static final String SEGMENT_INDEX_INVALID = "hyperlink.error.segment_index_invalid";
     public static final String ROUTE_NOT_FOUND = "hyperlink.error.route_not_found";
-    public static final String NOT_ADMIN = "hyperlink.error.not_admin";
+    public static final String PLAYER_ONLY = "hyperlink.error.player_only";
     public static final String DIMENSION_UNSUPPORTED = "hyperlink.error.dimension_unsupported";
     public static final String IO_ERROR = "hyperlink.error.io_error";
 }

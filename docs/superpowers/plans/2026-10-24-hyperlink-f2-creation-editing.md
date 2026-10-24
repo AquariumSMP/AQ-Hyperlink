@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** An administrator can create a route as a draft with `/hyperlink` commands, close its segments, finish it, and edit, rename or delete routes; drafts survive restarts; non-admins are rejected by the server (milestone H2).
+**Goal:** Any player can create a route as a draft with `/hyperlink` commands, close its segments, finish it, and edit, rename or delete routes; drafts survive restarts and belong to their author (milestone H2).
 
-**Architecture:** All rules live in one Minecraft-free class, `RouteService` (`common/edit/`), which loads a route from `RouteStore`, applies one change, validates it through the existing `Route` constructor and saves it atomically. The Brigadier command tree (`server/`) is a thin adapter: it reads the player's position, dimension and permission, calls the service, and turns the result or `InvalidRouteException` into a Spanish message. Everything runs on the server, so it works the same on dedicated and integrated servers (RNF-014).
+**Architecture:** All rules live in one Minecraft-free class, `RouteService` (`common/edit/`), which loads a route from `RouteStore`, applies one change, validates it through the existing `Route` constructor and saves it atomically. The Brigadier command tree (`server/`) is a thin adapter: it reads the player's position and dimension, calls the service, and turns the result or `InvalidRouteException` into a Spanish message. Everything runs on the server, so it works the same on dedicated and integrated servers (RNF-014).
 
 **Tech Stack:** Same as F1 (Java 17, Fabric Loom 1.10.5, Fabric API 0.87.2+1.19.4, Yarn 1.19.4+build.2, JUnit 5). New: `CommandRegistrationCallback` from Fabric API, Brigadier (bundled with Minecraft).
 
@@ -14,7 +14,7 @@
 - Sending changes to connected clients, and deactivating a deleted route on players who had it active (CA-012.1, CA-012.3) — F3 T-018 and F5 T-036.
 - Listing, search and route-name tab completion — F3 T-017.
 - Audit log lines for create/edit/delete/rejected (RNF-013) — F6 T-041.
-- Admin tests with a real second player, and the host-is-admin checks on LAN — F6 T-039, T-049, T-050. F2 still enforces admin on every command (below), because shipping commands without it would break RF-027.
+- Permissions. **Decision by the user during F2 (overrides ERS RN-005, RF-027, RN-008 and CA-014.3): no admin is needed to create, edit or delete routes; any player may.** So F2 has no permission check, and F6 T-039 (server-side permissions) and the admin parts of T-049/T-050 need revisiting with the client before they are planned.
 - Local mode on a server without the mod (P-11) — F6 T-040.
 - T-001 and T-002 (clarifications, UX) are not code. Command names below are the analyst's proposals (ERS P-15) and are marked as assumptions.
 
@@ -22,8 +22,8 @@
 
 - Everything in F1's Global Constraints still holds: Minecraft `1.19.4`, Java 17, one jar, mod ID `hyperlink`, package `com.judamar.hyperlink`, client-only classes only under `client/`, Spanish texts in `lang/es_es.json` (RNF-011), name rules (non-empty after trim, ≤ 64), a closed route has ≥ 1 segment with ≥ 2 points each, consecutive segments differ in dimension (RN-002), ≤ 10,000 points per route, coordinate ranges.
 - Root command `/hyperlink`. `nueva`, `punto`, `tramo`, `terminar`, `deshacer` come from the brief and RF-001 to RF-006; the rest (`cancelar`, `renombrar`, `borrar`, `confirmar`, `editar`, `insertar`) are proposals (ERS P-15, assumption).
-- Admin = operator level ≥ 2, or the host of an integrated server (RN-008). Checked inside every command at execution time, never cached (CA-027.3). Console and command blocks are not players and are rejected.
-- A draft is visible and editable only by its author; closed routes are visible to all admins for editing (RN-003, RN-005).
+- No permission check (user decision, overrides RN-005/RF-027/RN-008): any player runs every command. Console and command blocks are not players (no position) and are rejected with `Errors.PLAYER_ONLY`.
+- A draft is visible and editable only by its author; closed routes can be edited by any player (RN-003).
 - One open draft per author (CA-001.2). A draft's name is reserved like any other route name (case-insensitive after trim).
 - Indexes shown to the user are 1-based, and `RouteService` takes them 1-based too (assumption: the ERS speaks of "punto número 3", "tramo 2"). Error args give the valid range.
 - `version` (RN-004): editing a CLOSED route adds 1 and sets `updatedAt`; building a DRAFT never changes `version` (stays 1); `terminar` keeps `version` 1 (assumption: version counts changes since publication).
@@ -35,8 +35,8 @@
 ## Review Focus
 
 1. Index inputs `0`, negative, one past the end, `Integer.MAX_VALUE`, on an empty segment or a draft with no points: rejected with the valid range, nothing changes. → Task 2.
-2. A player who is not admin, an op demoted mid-draft, a LAN guest, a modified client, the console: every command re-checks and rejects. → Task 3 (and live in Task 5).
-3. Admin B naming admin A's draft, or reusing its name with other casing: B gets "not found" for editing, "name taken" for creating, and never changes A's draft. → Tasks 1 and 2.
+2. The console and command blocks run a command: rejected with a Spanish message and no state change. Any player can edit or delete a closed route (user decision), so `borrar` and `cancelar` ask for `confirmar`. → Task 3 (and live in Task 5).
+3. Player B naming player A's draft, or reusing its name with other casing: B gets "not found" for editing, "name taken" for creating, and never changes A's draft. → Tasks 1 and 2.
 4. Disk failure on save (unwritable or replaced directory): the draft and the closed routes in memory and on disk are unchanged, and the player gets a message, not a stack trace. → Tasks 1 and 2.
 5. Player in a modded dimension, above y=319 or below y=-64, or crossing dimensions without `tramo`: rejected with a clear message, draft intact. → Tasks 1 and 3.
 
@@ -47,7 +47,6 @@
 ```
 src/main/java/com/judamar/hyperlink/
   common/model/  Dimension (+fromWorldId), InvalidRouteException (+args), Errors (+keys), Msg (new, success keys)
-  common/auth/   Admin
   common/edit/   RouteService
   common/storage/ RouteStore (+draftOf)
   server/        HyperlinkServer (+service()), HyperlinkCommands (new)
@@ -55,7 +54,6 @@ src/main/resources/assets/hyperlink/lang/es_es.json   (+ new keys)
 build.gradle                                          (copy es_es.json -> en_us.json)
 src/test/java/com/judamar/hyperlink/
   common/model/DimensionTest, common/model/LangKeysTest (extended)
-  common/auth/AdminTest
   common/edit/RouteServiceDraftTest, RouteServiceEditTest
 ```
 
@@ -72,7 +70,7 @@ src/test/java/com/judamar/hyperlink/
 - Consumes: F1 `Route`, `Segment`, `Point`, `Dimension`, `RouteStore.save/get/findByName/all`, `Errors`.
 - Produces:
   - `InvalidRouteException(String key, Object... args)` plus `Object[] args()`; the existing `(String key)` constructor keeps working.
-  - New `Errors` keys: `NO_DRAFT`, `DRAFT_OPEN`, `POINT_WRONG_DIMENSION`, `POINT_DUPLICATE`, `NOTHING_TO_UNDO`, `POINT_INDEX_INVALID` (args: min, max), `SEGMENT_INDEX_INVALID` (args: min, max), `ROUTE_NOT_FOUND`, `NOT_ADMIN`, `DIMENSION_UNSUPPORTED`, `IO_ERROR`, all `hyperlink.error.<lowercase>`.
+  - New `Errors` keys: `NO_DRAFT`, `DRAFT_OPEN`, `POINT_WRONG_DIMENSION`, `POINT_DUPLICATE`, `NOTHING_TO_UNDO`, `POINT_INDEX_INVALID` (args: min, max), `SEGMENT_INDEX_INVALID` (args: min, max), `ROUTE_NOT_FOUND`, `PLAYER_ONLY`, `DIMENSION_UNSUPPORTED`, `IO_ERROR`, all `hyperlink.error.<lowercase>`.
   - `Dimension.fromWorldId(String): Optional<Dimension>` (the three vanilla ids above).
   - `RouteStore.draftOf(UUID author): Optional<Route>` (the DRAFT whose `authorUuid` matches).
   - `new RouteService(RouteStore store, Clock clock)` with:
@@ -132,7 +130,7 @@ git commit -m "feat: route draft lifecycle service (new, point, segment, undo, f
 
 **Interfaces:**
 - Consumes: Task 1's `RouteService`, `Errors`, and `RouteStore`.
-- Produces, all on `RouteService`, all taking `UUID viewer` (the acting admin) and the route's name; all return the saved route and throw `InvalidRouteException` / `IOException`. `segment` and `index` are 1-based:
+- Produces, all on `RouteService`, all taking `UUID viewer` (the acting player) and the route's name; all return the saved route and throw `InvalidRouteException` / `IOException`. `segment` and `index` are 1-based:
   - `Route replacePoint(UUID viewer, String route, int segment, int index, Point p, Optional<Dimension> from)` — `from` is the player's dimension for "here"; `Optional.empty()` for typed coordinates (no dimension check).
   - `Route deletePoint(UUID viewer, String route, int segment, int index)`
   - `Route insertPoint(UUID viewer, String route, int segment, int index, Dimension from, Point p)` — `index` may be `1..size+1`; the new point ends up at position `index`.
@@ -150,7 +148,7 @@ git commit -m "feat: route draft lifecycle service (new, point, segment, undo, f
   - `deleteSegment_removesAndBumps` — vacasetas, delete 2 → `[OW, END]`, version 4 (CA-010.1); `[OW, NETHER, OW]` delete middle → `SEGMENT_SAME_DIMENSION` (CA-010.3); deleting the only segment of a closed route or of a draft → `ROUTE_EMPTY`.
   - `rename_freeName` — new name, version +1 (CA-011.1); another route's name in other casing → `NAME_TAKEN` (CA-011.2); own name in other casing is accepted; `"  "` → `NAME_EMPTY`; a draft renamed keeps `version 1`.
   - `delete_removesRouteAndFile` — `store.get` empty, file gone, a reloaded store doesn't have it; unknown name → `ROUTE_NOT_FOUND`.
-  - `draftOfAnotherAuthor_isNotFound` — admin B calling every method above on A's draft name → `ROUTE_NOT_FOUND`, A's draft unchanged; B can still edit the closed route; A reaches own draft by name.
+  - `draftOfAnotherAuthor_isNotFound` — player B calling every method above on A's draft name → `ROUTE_NOT_FOUND`, A's draft unchanged; B can still edit the closed route; A reaches own draft by name.
   - `writeFailure_leavesRouteUnchanged` — directory replaced by a file: `replacePoint` throws `IOException`, `store.get(id).version() == 3`.
 
 - [ ] **Step 2: Run to verify they fail**
@@ -174,43 +172,34 @@ git commit -m "feat: edit, insert, delete, rename and remove routes with version
 
 ---
 
-### Task 3: Admin gate and the draft commands (T-011)
+### Task 3: The draft commands (T-011)
 
 **Files:**
-- Create: `common/auth/Admin.java`, `server/HyperlinkCommands.java`
+- Create: `server/HyperlinkCommands.java`
 - Modify: `server/HyperlinkServer.java`
-- Test: `common/auth/AdminTest.java`
 
 **Interfaces:**
 - Consumes: Tasks 1 and 2, `Dimension.fromWorldId`, `Msg`, `Errors`.
 - Produces:
-  - `Admin.isAdmin(int opLevel, boolean worldHost): boolean` — `opLevel >= 2 || worldHost`; `Admin.MIN_OP_LEVEL = 2`.
   - `HyperlinkServer.service(): Optional<RouteService>`, created next to the store in `SERVER_STARTING` with `Clock.systemUTC()` and cleared in `SERVER_STOPPED`.
-  - `HyperlinkCommands.register()` called from `HyperlinkServer.init()` through `CommandRegistrationCallback.EVENT` (no `requires()` on the nodes: a non-admin must get the Spanish "not admin" message, not "unknown command").
+  - `HyperlinkCommands.register()` called from `HyperlinkServer.init()` through `CommandRegistrationCallback.EVENT` (no `requires()`; any player may run every node).
 
-- [ ] **Step 1: Write the failing test** `AdminTest.isAdmin`: `(0,false)`, `(1,false)` are false; `(2,false)`, `(4,false)`, `(0,true)` are true.
-
-- [ ] **Step 2: Run to verify it fails**
-
-Run: `./gradlew test --tests '*AdminTest'`
-Expected: FAIL (class missing).
-
-- [ ] **Step 3: Implement `Admin` and `HyperlinkCommands`.**
+- [ ] **Step 1: Implement `HyperlinkCommands` and the `HyperlinkServer.service()` wiring.** There is no pure logic here to unit-test (the rules are tested in Tasks 1 and 2), so this task is checked by compiling and by the console check in Step 2.
   Command tree (names are assumptions, P-15):
   `/hyperlink nueva <nombre: greedy string>`, `/hyperlink punto`, `/hyperlink tramo`, `/hyperlink terminar`, `/hyperlink deshacer`, `/hyperlink cancelar [confirmar]`.
-  One private `run(CommandContext, Op)` adapter does, in this order: take the player (`getPlayerOrThrow`; console is not a player) → admin check with `Admin.isAdmin(source.hasPermissionLevel(Admin.MIN_OP_LEVEL), server.isHost(player.getGameProfile()))` (if the Yarn name of `isHost` differs, find it with `./gradlew genSources`) → resolve `Dimension.fromWorldId(world.getRegistryKey().getValue().toString())` (empty → `DIMENSION_UNSUPPORTED`) and the block position → call the service → `sendFeedback` with `Text.translatable(Msg.…, args)`. `InvalidRouteException` → red `Text.translatable(e.key(), e.args())` and return 0; `IOException` → log with `HyperlinkMod.LOGGER.error` and reply `Errors.IO_ERROR`; if `HyperlinkServer.service()` is empty reply `IO_ERROR` too. A non-admin gets `Errors.NOT_ADMIN`. `cancelar` without `confirmar` replies `Msg.CONFIRM_REQUIRED` and changes nothing.
-  Success messages echo the facts the admin needs (draft name, point number and coordinates, segment count, dimension).
+  One private `run(CommandContext, Op)` adapter does, in this order: take the player (`source.getPlayer()`, null for the console → `PLAYER_ONLY`) → resolve `Dimension.fromWorldId(world.getRegistryKey().getValue().toString())` (empty → `DIMENSION_UNSUPPORTED`) and the block position → call the service → `sendFeedback` with `Text.translatable(Msg.…, args)`. `InvalidRouteException` → red `Text.translatable(e.key(), e.args())` and return 0; `IOException` → log with `HyperlinkMod.LOGGER.error` and reply `Errors.IO_ERROR`; if `HyperlinkServer.service()` is empty reply `IO_ERROR` too. `cancelar` without `confirmar` replies `Msg.CONFIRM_REQUIRED` and changes nothing.
+  Success messages echo the facts the player needs (draft name, point number and coordinates, segment count, dimension).
 
-- [ ] **Step 4: Run to verify it passes and the mod still builds**
+- [ ] **Step 2: Build and check the tree on a real server**
 
-Run: `./gradlew build`
-Expected: BUILD SUCCESSFUL, tests pass. Command behaviour is checked live in Task 5.
+Run: `./gradlew build`, then start `./gradlew runServer` and type `hyperlink punto`, `hyperlink nueva X`, `hyperlink cancelar confirmar` and `hyperlink inventado` in its console.
+Expected: BUILD SUCCESSFUL; the first three answer "Este comando solo puede usarlo un jugador."; the last answers "Incorrect argument for command"; the route files in `run/world/hyperlink/routes` are unchanged. Behaviour as a player is checked in Task 5.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add -A
-git commit -m "feat: /hyperlink nueva, punto, tramo, terminar, deshacer, cancelar with admin check"
+git commit -m "feat: /hyperlink nueva, punto, tramo, terminar, deshacer, cancelar"
 ```
 
 ---
@@ -225,7 +214,7 @@ git commit -m "feat: /hyperlink nueva, punto, tramo, terminar, deshacer, cancela
 - Produces: commands (route is a quoted-string argument, numbers are integers ≥ 1 in the parser so `0` and negatives get the parser's own error, larger invalid ones the service's range error):
   `/hyperlink punto editar <ruta> <tramo> <n>` (current position), `… <n> <x> <y> <z>` (typed), `/hyperlink punto borrar <ruta> <tramo> <n>`, `/hyperlink punto insertar <ruta> <tramo> <n>` (current position), `/hyperlink tramo borrar <ruta> <tramo>`, `/hyperlink renombrar <ruta> <nuevo: greedy string>`, `/hyperlink borrar <ruta> [confirmar]`.
 
-- [ ] **Step 1: Add the commands** to the tree; `punto` and `tramo` keep their Task 3 executors on the literal node and gain these children. They go through the same `run` adapter, so admin check, dimension mapping, IO handling and messages are shared. `borrar` without `confirmar` replies `Msg.CONFIRM_REQUIRED` and changes nothing. Typed coordinates call `replacePoint(..., Optional.empty())`; "here" passes `Optional.of(dimension)`.
+- [ ] **Step 1: Add the commands** to the tree; `punto` and `tramo` keep their Task 3 executors on the literal node and gain these children. They go through the same `run` adapter, so the player check, dimension mapping, IO handling and messages are shared. `borrar` without `confirmar` replies `Msg.CONFIRM_REQUIRED` and changes nothing. Typed coordinates call `replacePoint(..., Optional.empty())`; "here" passes `Optional.of(dimension)`.
 
 - [ ] **Step 2: Verify it compiles and all tests pass**
 
@@ -251,13 +240,13 @@ git commit -m "feat: /hyperlink punto editar|borrar|insertar, tramo borrar, reno
 Run: `./gradlew clean build`
 Expected: BUILD SUCCESSFUL; report the test count.
 
-- [ ] **Step 2: Dedicated server, as an admin.** Start `./gradlew runServer` (EULA and `online-mode=false` already set in `run/`), join with `./gradlew runClient --args="--server localhost --port 25565"`, `/op` the player from the server console, then in the game: `/hyperlink nueva Vacasetas-Storage`, `/hyperlink punto` twice at different spots (Overworld), `/hyperlink tramo` after going through a Nether portal (or `/execute in minecraft:the_nether run tp …`), `/hyperlink punto` twice, `/hyperlink terminar`. Expect: Spanish confirmations; `run/world/hyperlink/routes/<uuid>.json` holds a CLOSED route with 2 segments and `"version": 1`. Then `/hyperlink punto editar "Vacasetas-Storage" 1 1` and expect `"version": 2` in the file.
+- [ ] **Step 2: Dedicated server, as a normal player (no `/op`).** Start `./gradlew runServer` (EULA and `online-mode=false` already set in `run/`), join with `./gradlew runClient --args="--server localhost --port 25565"`, then in the game: `/hyperlink nueva Vacasetas-Storage`, `/hyperlink punto` twice at different spots (Overworld), `/hyperlink tramo` after going through a Nether portal (or `/execute in minecraft:the_nether run tp …`), `/hyperlink punto` twice, `/hyperlink terminar`. Expect: Spanish confirmations; `run/world/hyperlink/routes/<uuid>.json` holds a CLOSED route with 2 segments and `"version": 1`. Then `/hyperlink punto editar "Vacasetas-Storage" 1 1` and expect `"version": 2` in the file.
 
 - [ ] **Step 3: Restart persistence.** `/hyperlink nueva Borrador`, `/hyperlink punto` ×3, stop the server (`stop` in its console), start it again, rejoin: log shows `2 route(s) loaded`, `/hyperlink punto` continues the draft (point 4).
 
-- [ ] **Step 4: Non-admin.** From the server console `deop` the player; run `/hyperlink punto`, `/hyperlink borrar Borrador confirmar`, `/hyperlink nueva X` as that player. Expect the Spanish "no eres administrador" message each time and no file changes (compare `sha256sum run/world/hyperlink/routes/*`). `op` again afterwards.
+- [ ] **Step 4: Second author.** Skipped unless a second Minecraft instance is available: a second player must not see or edit the first one's draft (`ROUTE_NOT_FOUND`), covered by `RouteServiceEditTest.draftOfAnotherAuthor_isNotFoundForEveryOperation`; note it as not run live.
 
-- [ ] **Step 5: Single player.** Open `run/saves/HyperlinkDemo`, cheats off: the world owner can run `/hyperlink nueva Prueba` and `/hyperlink punto`; after "Open to LAN" with cheats off a second Minecraft instance, if available, is rejected — otherwise note it as not run (F6 T-050 covers it with two clients).
+- [ ] **Step 5: Single player.** Open `run/saves/HyperlinkDemo` with cheats off: `/hyperlink nueva Prueba` and `/hyperlink punto` work (no op needed).
 
 - [ ] **Step 6: README and tag.** Add a "Commands" table (every command, who may run it, example) and the note that indexes are 1-based. Commit, then ask the user for the H2 sign-off on command names and texts (milestone H2 needs client approval of names and texts), and tag after approval:
 
@@ -271,6 +260,6 @@ git tag -a h2 -m "H2: route creation and editing by command"
 
 ## Self-review
 
-- **Spec coverage:** RF-001 → T1, T3; RF-002 → T1, T3; RF-003 → T1, T3; RF-004 → T1, T3; RF-005 → T1 (restart + corrupt neighbour) and T5 step 3; RF-006 → T1, T3; RF-007 → T2, T4; RF-008 → T2, T4; RF-009 → T2, T4; RF-010 → T2, T4; RF-011 → T2, T4; RF-012 → T2, T4 (CA-012.1 client removal and CA-012.3 deactivation deferred to F5/F3, listed in Scope); RF-027 basics → T3 + T5 step 4 (full F6 T-039). H2 criteria (RF-001 to RF-004, RF-006, RF-008, RF-010) are all covered by named tests.
+- **Spec coverage:** RF-001 → T1, T3; RF-002 → T1, T3; RF-003 → T1, T3; RF-004 → T1, T3; RF-005 → T1 (restart + corrupt neighbour) and T5 step 3; RF-006 → T1, T3; RF-007 → T2, T4; RF-008 → T2, T4; RF-009 → T2, T4; RF-010 → T2, T4; RF-011 → T2, T4; RF-012 → T2, T4 (CA-012.1 client removal and CA-012.3 deactivation deferred to F5/F3, listed in Scope); RF-027 (admins only) is dropped by user decision, see Scope. H2 criteria (RF-001 to RF-004, RF-006, RF-008, RF-010) are all covered by named tests.
 - **Types:** `RouteService` signatures in Task 1 and Task 2 Interfaces are the ones Tasks 3 and 4 call; 1-based indexes everywhere; `Optional<Dimension> from` only on `replacePoint`.
 - **Proportion:** four code tasks, one class holds all rules, command layer has no logic of its own.

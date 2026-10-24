@@ -1,9 +1,11 @@
 package com.judamar.hyperlink.server;
 
 import com.judamar.hyperlink.HyperlinkMod;
+import com.judamar.hyperlink.common.edit.RouteService;
 import com.judamar.hyperlink.common.net.Protocol;
 import com.judamar.hyperlink.common.storage.RouteStore;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -16,9 +18,14 @@ public final class HyperlinkServer {
     private HyperlinkServer() {}
 
     private static volatile RouteStore store;
+    private static volatile RouteService service;
 
     public static Optional<RouteStore> store() {
         return Optional.ofNullable(store);
+    }
+
+    public static Optional<RouteService> service() {
+        return Optional.ofNullable(service);
     }
 
     public static void init() {
@@ -27,9 +34,14 @@ public final class HyperlinkServer {
             RouteStore s = new RouteStore(dir);
             int loaded = s.load().loaded();
             store = s;
+            service = new RouteService(s, Clock.systemUTC());
             HyperlinkMod.LOGGER.info("Hyperlink: {} route(s) loaded from {}", loaded, dir);
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> store = null);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            store = null;
+            service = null;
+        });
+        HyperlinkCommands.register();
 
         // The request body is ignored on purpose: a malformed hello must not be able to throw here.
         ServerPlayNetworking.registerGlobalReceiver(Protocol.HANDSHAKE, (server, player, handler, buf, sender) -> {

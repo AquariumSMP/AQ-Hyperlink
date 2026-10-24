@@ -21,7 +21,7 @@
   "hyperlink.error.point_index_invalid": "El punto debe estar entre %s y %s.",
   "hyperlink.error.segment_index_invalid": "El tramo debe estar entre %s y %s.",
   "hyperlink.error.route_not_found": "No existe ninguna ruta con ese nombre.",
-  "hyperlink.error.not_admin": "Solo los administradores pueden crear o editar rutas.",
+  "hyperlink.error.player_only": "Este comando solo puede usarlo un jugador.",
   "hyperlink.error.dimension_unsupported": "Esta dimensión no está soportada: usa el Overworld, el Nether o el End.",
   "hyperlink.error.io_error": "No se pudo guardar la ruta en el disco. No se ha cambiado nada; revisa el log del servidor.",
   "hyperlink.msg.draft_started": "Ruta «%s» iniciada. Usa /hyperlink punto para añadir puntos.",

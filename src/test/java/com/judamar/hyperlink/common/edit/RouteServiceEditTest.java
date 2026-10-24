@@ -246,7 +246,7 @@ class RouteServiceEditTest {
         assertEquals(Errors.ROUTE_NOT_FOUND, key(() -> svc.delete(B, "Borrador")));
         assertEquals(before, store.draftOf(A).orElseThrow());
 
-        assertEquals(4, svc.rename(B, VAC, "Editada por B").version()); // closed routes are editable by any admin
+        assertEquals(4, svc.rename(B, VAC, "Editada por B").version()); // closed routes are editable by any player
         assertEquals("Otro", svc.rename(A, "borrador", "Otro").name()); // the author reaches it by name
     }
 

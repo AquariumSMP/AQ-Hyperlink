@@ -106,10 +106,10 @@ public final class RouteService {
         return segments;
     }
 
-    // ---- editing existing routes: indexes are 1-based, as the admin sees them ----
+    // ---- editing existing routes: indexes are 1-based, as the player sees them ----
 
     /**
-     * Replaces a point. {@code from} is the admin's dimension when the new position is "here" and must
+     * Replaces a point. {@code from} is the player's dimension when the new position is "here" and must
      * match the segment; empty when the coordinates were typed.
      */
     public Route replacePoint(UUID viewer, String route, int segment, int index, Point p, Optional<Dimension> from)
@@ -165,7 +165,7 @@ public final class RouteService {
         return r;
     }
 
-    /** Closed routes are visible to every admin; a draft only to its author (RN-003). */
+    /** Closed routes are visible to every player; a draft only to its author (RN-003). */
     private Route find(UUID viewer, String name) {
         return store.findByName(name)
                 .filter(r -> r.status() == Route.Status.CLOSED || r.authorUuid().equals(viewer))
