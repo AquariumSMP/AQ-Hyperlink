@@ -17,4 +17,8 @@ public final class Msg {
     public static final String SEGMENT_DELETED = "hyperlink.msg.segment_deleted";
     public static final String ROUTE_RENAMED = "hyperlink.msg.route_renamed";
     public static final String ROUTE_DELETED = "hyperlink.msg.route_deleted";
+    public static final String LIST_HEADER = "hyperlink.msg.list_header";
+    public static final String LIST_ENTRY = "hyperlink.msg.list_entry";
+    public static final String LIST_EMPTY = "hyperlink.msg.list_empty";
+    public static final String SEARCH_EMPTY = "hyperlink.msg.search_empty";
 }

@@ -261,4 +261,12 @@ class RouteServiceEditTest {
         assertThrows(IOException.class, () -> svc.rename(A, VAC, "Otro"));
         assertEquals(vacasetasStorage(), vac());
     }
+
+    @Test
+    void visibleRoutes_closedOnesPlusTheViewersOwnDraft() throws IOException {
+        svc.startDraft(A, "Borrador de A", OW);
+        svc.startDraft(B, "Borrador de B", OW);
+        assertEquals(List.of("Borrador de A", VAC), svc.visibleRoutes(A).stream().map(Route::name).sorted().toList());
+        assertEquals(List.of("Borrador de B", VAC), svc.visibleRoutes(B).stream().map(Route::name).sorted().toList());
+    }
 }

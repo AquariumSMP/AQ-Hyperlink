@@ -165,6 +165,13 @@ public final class RouteService {
         return r;
     }
 
+    /** What {@code viewer} can see: every closed route and their own draft (RN-003). */
+    public List<Route> visibleRoutes(UUID viewer) {
+        return store.all().stream()
+                .filter(r -> r.status() == Route.Status.CLOSED || r.authorUuid().equals(viewer))
+                .toList();
+    }
+
     /** Closed routes are visible to every player; a draft only to its author (RN-003). */
     private Route find(UUID viewer, String name) {
         return store.findByName(name)

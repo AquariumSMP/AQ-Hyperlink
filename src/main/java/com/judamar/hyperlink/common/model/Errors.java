@@ -31,4 +31,6 @@ public final class Errors {
     public static final String PLAYER_ONLY = "hyperlink.error.player_only";
     public static final String DIMENSION_UNSUPPORTED = "hyperlink.error.dimension_unsupported";
     public static final String IO_ERROR = "hyperlink.error.io_error";
+    /** Args: min, max. */
+    public static final String PAGE_INVALID = "hyperlink.error.page_invalid";
 }

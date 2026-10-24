@@ -36,5 +36,10 @@
   "hyperlink.msg.point_inserted": "Punto insertado en la posición %s del tramo %s: %s, %s, %s.",
   "hyperlink.msg.segment_deleted": "Tramo %s borrado. Quedan %s tramo(s).",
   "hyperlink.msg.route_renamed": "Ruta renombrada a «%s».",
-  "hyperlink.msg.route_deleted": "Ruta «%s» borrada."
+  "hyperlink.msg.route_deleted": "Ruta «%s» borrada.",
+  "hyperlink.error.page_invalid": "La página debe estar entre %s y %s.",
+  "hyperlink.msg.list_header": "Rutas — página %s de %s (%s en total)",
+  "hyperlink.msg.list_entry": "• %s — %s tramo(s)",
+  "hyperlink.msg.list_empty": "Todavía no hay rutas.",
+  "hyperlink.msg.search_empty": "Ninguna ruta coincide con «%s»."
 }
