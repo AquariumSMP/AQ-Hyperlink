@@ -14,6 +14,30 @@ One jar for client and server. Requires Java 17, Fabric Loader 0.19.5 and Fabric
 
 The build needs a JDK 17 running Gradle: Loom 1.10.5 is the newest Loom that runs on Java 17.
 
+## Commands (milestone H2)
+
+Any player can run them; they work on dedicated servers and in single player / LAN. Names are a proposal (ERS P-15).
+Segment and point numbers start at 1. Put a route name in quotes if it has spaces. The console cannot run them
+(no position).
+
+| Command | What it does |
+|---|---|
+| `/hyperlink nueva <nombre>` | Starts a draft with an empty segment in your current dimension. One draft per player. |
+| `/hyperlink punto` | Adds your block position to the current segment. Rejects another dimension (close the segment first) and a repeat of the last point. |
+| `/hyperlink tramo` | Closes the current segment (needs 2 points) and opens the next one in your current dimension, which must differ. |
+| `/hyperlink deshacer` | Removes the last point, or the empty trailing segment. |
+| `/hyperlink terminar` | Publishes the draft as a closed route. |
+| `/hyperlink cancelar [confirmar]` | Discards your draft. |
+| `/hyperlink punto editar <ruta> <tramo> <n> [<x> <y> <z>]` | Moves a point to your position (same dimension as the segment) or to the typed coordinates. |
+| `/hyperlink punto borrar <ruta> <tramo> <n>` | Deletes a point (a closed segment keeps at least 2). |
+| `/hyperlink punto insertar <ruta> <tramo> <n>` | Inserts your position so it becomes point `n`. |
+| `/hyperlink tramo borrar <ruta> <tramo>` | Deletes a segment (neighbours must not end up in the same dimension). |
+| `/hyperlink renombrar <ruta> <nuevo>` | Renames a route. |
+| `/hyperlink borrar <ruta> [confirmar]` | Deletes a route. |
+
+Editing a closed route raises its `version` by 1; building a draft does not. Drafts are saved on every change and
+are only visible to their author.
+
 ## Where routes live
 
 `<world folder>/hyperlink/routes/<route-id>.json`, one file per route, written atomically (`.json.tmp` then move).
