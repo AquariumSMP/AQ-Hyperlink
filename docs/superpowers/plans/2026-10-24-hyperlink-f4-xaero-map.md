@@ -24,6 +24,15 @@ User decision: **Mixin**, compatible with zoom and the rest of the map behaviour
 - World Map's `xaero.map.element` renderers are an internal per-marker icon system, not a polyline API, and not a documented extension point; a polyline of up to 10,000 points would be 10,000 icon elements. Rejected.
 - Failure modes handled by design: `@Inject require = 0` and `"required": false` in the mixin config (a moved method disables the feature instead of crashing), a config plugin that applies the mixin only for the exact Xaero's version (RNF-004), and a try/catch in the bridge that disables drawing after the first exception (CA-005.2).
 
+## Minimap spike result (Task 4, done 2026-10-24): not implemented in F4
+
+`MinimapRenderer.renderMinimap` and `MinimapFBORenderer` (Minimap 25.2.10) were read the same way. Two candidate anchors exist and neither is as clean as the World Map one:
+
+- `MinimapElementOverMapRendererHandler.render` in `renderMinimap` (one call). The matrix there is only "centre of the minimap, un-scaled by the GUI factor"; zoom (`zoom * guiScale / 2` passed to `prepareRender`) and the rotation (`getRenderAngle`) are applied inside the handler, and these elements are drawn over the map **outside** the minimap's circle or square clipping, so a route line would have to be clipped by our own code for both shapes.
+- `MinimapElementMapRendererHandler.render` in `MinimapFBORenderer.renderChunksToFBO` (one call). It is inside the clipped, rotated pipeline, but the pipeline is several framebuffers (terrain, scaling, rotation) with anti-aliasing and size changes, and `MinimapSafeModeRenderer` is a second renderer with a different code path for GPUs without FBO support.
+
+Getting rotation on/off, both shapes, every zoom and both renderers right needs a visual try-and-see loop for each path, which is out of proportion for a "Should" requirement (RF-019). **RF-019 is deferred**; the World Map (RF-018, "Must") is delivered. Suggested path for a later iteration: hook the FBO anchor, verify the frame with the player's own arrow, skip safe mode (log that it is unsupported).
+
 ## Global Constraints
 
 - F1–F3 constraints hold (Java 17, one jar, client-only code under `client/`, Spanish texts, per-player active route in `ClientState.catalog()`).
@@ -168,23 +177,17 @@ git commit -m "feat: draw the active route on Xaero's World Map through a mixin"
 
 ---
 
-### Task 4: Minimap (T-027, RF-019, Should)
+### Task 4: Minimap (T-027, RF-019, Should): deferred after its mini-spike
 
-**Files:**
-- Create: `client/xaero/XaeroMinimap.java`, `client/xaero/mixin/MinimapMixin.java`
-- Modify: `src/main/resources/hyperlink.xaero.mixins.json`
+The spike in "Minimap spike result" above is Steps 1 and 2 of this task and concluded to keep the World Map only, as this task's own criteria say. Nothing to implement; `XaeroMixinPlugin` already maps `MinimapMixin` to the Minimap version check so a later iteration only adds the mixin and its bridge.
 
-**Interfaces:**
-- Consumes: Task 2's geometry and Task 3's drawing helper (move the GL draw into a shared package-private `RouteQuadsRenderer` in `client/xaero/` when the second caller appears).
-
-- [ ] **Step 1: Mini-spike on `xaero.common.minimap.render.MinimapRenderer.renderMinimap` (25.2.10)**, same method as the World Map spike: `javap -p -c` the method, find the call that draws the elements over the map (`MinimapElementOverMapRendererHandler`), and note (a) whether one unique `INVOKE` anchor exists, (b) the matrix state there: centre on the player, rotation (`getRenderAngle`), zoom (`zoom`), (c) how the minimap clips to its circle or square (stencil or scissor), and (d) the "safe mode" renderer path. Append the findings to this plan under "Spike result".
-- [ ] **Step 2: Decide.** If the anchor is unique, the clipping happens outside our draw (our quads inherit it) and rotation is part of the matrix, implement `MinimapMixin` on that anchor with the same pattern as Task 3 (vertices relative to the player's position, drawn only for the displayed dimension); verify by eye with rotation on and off, both shapes, and several zoom levels. If any of those fails, stop here: keep the World Map only, write the reason in the plan and in the README, and tell the user (RF-019 is "Should").
-- [ ] **Step 3: Build and commit**
+- [x] **Step 1: Mini-spike** (done, recorded above).
+- [x] **Step 2: Decide** (World Map only; RF-019 deferred; to be reported to the user and in the README).
+- [ ] **Step 3: Commit the recorded outcome**
 
 ```bash
-./gradlew build
 git add -A
-git commit -m "feat: draw the active route on Xaero's Minimap"
+git commit -m "docs: record the Minimap spike outcome, RF-019 deferred"
 ```
 
 ---
