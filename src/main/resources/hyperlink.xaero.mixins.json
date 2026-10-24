@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.judamar.hyperlink.client.xaero.mixin",
+  "plugin": "com.judamar.hyperlink.client.xaero.XaeroMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

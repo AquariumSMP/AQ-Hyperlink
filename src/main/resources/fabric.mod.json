@@ -10,6 +10,9 @@
     "main": ["com.judamar.hyperlink.HyperlinkMod"],
     "client": ["com.judamar.hyperlink.client.HyperlinkClient"]
   },
+  "mixins": [
+    { "config": "hyperlink.xaero.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=0.19.5",
     "minecraft": "~1.19.4",
