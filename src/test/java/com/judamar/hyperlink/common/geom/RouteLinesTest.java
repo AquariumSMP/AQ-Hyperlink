@@ -119,4 +119,55 @@ class RouteLinesTest {
         assertEquals(8, RouteLines.markerQuad(100, 200, 98.5, 205, 3, out, 0));
         assertEquals(List.of("-1.50,-2.00", "-1.50,-8.00", "4.50,-2.00", "4.50,-8.00"), corners(out, 0, 8));
     }
+
+    private static int cull(Polyline line, double halfWidth, double min, double max, float[] out) {
+        return RouteLines.lineQuads(line, 0, 0, halfWidth, min, min, max, max, out, 0);
+    }
+
+    @Test
+    void cullsSegmentsOutsideTheRectangle() {
+        Polyline square = line(new int[] {0, 100, 100, 0}, new int[] {0, 0, 100, 100});
+        float[] out = new float[RouteLines.maxFloats(square)];
+        assertEquals(8, cull(square, 1, -10, 10, out)); // only (0,0)-(100,0) reaches the rectangle
+        Polyline far = line(new int[] {500, 600}, new int[] {500, 600});
+        assertEquals(0, cull(far, 1, -10, 10, new float[8]));
+    }
+
+    @Test
+    void keepsASegmentThatCrossesTheRectangleWithBothEndsOutside() {
+        Polyline across = line(new int[] {-100, 100}, new int[] {0, 0});
+        assertEquals(8, cull(across, 1, -10, 10, new float[8]));
+    }
+
+    @Test
+    void keepsASegmentWhoseWidthJustTouchesTheRectangle() {
+        Polyline edge = line(new int[] {-5, 5}, new int[] {11, 11}); // 1 block outside, halfWidth 2 reaches in
+        assertEquals(8, cull(edge, 2, -10, 10, new float[8]));
+    }
+
+    @Test
+    void mergesPointsCloserThanTheLineWidthButKeepsTheExtent() {
+        int n = 1_001;
+        int[] xs = new int[n];
+        int[] zs = new int[n];
+        for (int i = 0; i < n; i++) xs[i] = i;
+        Polyline dense = line(xs, zs);
+        float[] out = new float[RouteLines.maxFloats(dense)];
+        int written = cull(dense, 10, -1e9, 1e9, out);
+        assertTrue(written / 8 < 100, "quads: " + written / 8);
+        float minX = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        for (int i = 0; i < written; i += 2) {
+            minX = Math.min(minX, out[i]);
+            maxX = Math.max(maxX, out[i]);
+        }
+        assertEquals(-10, minX, 1e-3);
+        assertEquals(1_010, maxX, 1e-3);
+    }
+
+    @Test
+    void doesNotMergeWhenThePointsAreFurtherApartThanTheLineWidth() {
+        Polyline sparse = line(new int[] {0, 50, 100, 150}, new int[] {0, 0, 0, 0});
+        assertEquals(3 * 8, cull(sparse, 1, -1e9, 1e9, new float[24]));
+    }
 }

@@ -37,32 +37,54 @@ public final class RouteLines {
         return 8 * Math.max(0, line.xs().length - 1);
     }
 
+    /** Every segment, no viewport: see the overload with a rectangle. */
+    public static int lineQuads(Polyline line, double camX, double camZ, double halfWidth, float[] out, int at) {
+        double inf = Double.POSITIVE_INFINITY;
+        return lineQuads(line, camX, camZ, halfWidth, -inf, -inf, inf, inf, out, at);
+    }
+
     /**
-     * Appends one quad per segment (8 floats: four x,z corners, relative to the camera), extended by
-     * {@code halfWidth} past both ends so consecutive quads overlap at the joints. Equal consecutive points
-     * are skipped. The camera is subtracted in double before the cast: coordinates reach 30,000,000.
+     * Appends one quad per drawn segment (8 floats: four x,z corners, relative to the camera), extended by
+     * {@code halfWidth} past both ends so consecutive quads overlap at the joints. The camera is subtracted in
+     * double before the cast: coordinates reach 30,000,000.
+     *
+     * <p>Segments whose box, grown by the line width, lies outside {@code [minX,maxX] x [minZ,maxZ]} (offsets
+     * from the camera) are skipped, and runs of points closer together than the line is wide are drawn as one
+     * segment: at that scale they are one dot. The last point is always reached. Equal points are skipped.
      * Returns the new write position.
      */
-    public static int lineQuads(Polyline line, double camX, double camZ, double halfWidth, float[] out, int at) {
+    public static int lineQuads(Polyline line, double camX, double camZ, double halfWidth,
+                                double minX, double minZ, double maxX, double maxZ, float[] out, int at) {
         int[] xs = line.xs();
         int[] zs = line.zs();
-        for (int i = 0; i + 1 < xs.length; i++) {
-            double dx = (double) xs[i + 1] - xs[i];
-            double dz = (double) zs[i + 1] - zs[i];
-            double len = Math.sqrt(dx * dx + dz * dz);
-            if (len == 0) continue;
+        int n = xs.length;
+        double mergeBelow = 4 * halfWidth * halfWidth; // squared: closer than twice the half width
+        double reach = halfWidth * 1.5; // a cap corner can sit up to sqrt(2) * halfWidth away on an axis
+        int anchor = 0;
+        for (int i = 1; i < n; i++) {
+            double dx = (double) xs[i] - xs[anchor];
+            double dz = (double) zs[i] - zs[anchor];
+            double d2 = dx * dx + dz * dz;
+            if (d2 == 0) continue;
+            if (d2 < mergeBelow && i < n - 1) continue;
+            double ax = xs[anchor] - camX;
+            double az = zs[anchor] - camZ;
+            double bx = xs[i] - camX;
+            double bz = zs[i] - camZ;
+            anchor = i;
+            if (Math.max(ax, bx) + reach < minX || Math.min(ax, bx) - reach > maxX
+                    || Math.max(az, bz) + reach < minZ || Math.min(az, bz) - reach > maxZ) {
+                continue;
+            }
+            double len = Math.sqrt(d2);
             double dirX = dx / len * halfWidth;
             double dirZ = dz / len * halfWidth;
             double nx = -dirZ;
             double nz = dirX;
-            double ax = xs[i] - camX - dirX;
-            double az = zs[i] - camZ - dirZ;
-            double bx = xs[i + 1] - camX + dirX;
-            double bz = zs[i + 1] - camZ + dirZ;
-            at = put(out, at, ax + nx, az + nz);
-            at = put(out, at, bx + nx, bz + nz);
-            at = put(out, at, bx - nx, bz - nz);
-            at = put(out, at, ax - nx, az - nz);
+            at = put(out, at, ax - dirX + nx, az - dirZ + nz);
+            at = put(out, at, bx + dirX + nx, bz + dirZ + nz);
+            at = put(out, at, bx + dirX - nx, bz + dirZ - nz);
+            at = put(out, at, ax - dirX - nx, az - dirZ - nz);
         }
         return at;
     }
