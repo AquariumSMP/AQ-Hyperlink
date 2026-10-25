@@ -269,6 +269,7 @@ final class HyperlinkCommands {
         }
         try {
             Text reply = op.apply(service.get(), new Caller(ctx, player));
+            HyperlinkMod.LOGGER.info("Hyperlink: {} ran \"{}\"", player.getName().getString(), ctx.getInput());
             if (reply != null) source.sendFeedback(reply, false);
             return 1;
         } catch (InvalidRouteException e) {
