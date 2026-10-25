@@ -34,6 +34,7 @@ public final class Msg {
     public static final String GUI_CLOSE = "hyperlink.msg.gui_close";
     public static final String GUI_NO_ROUTES = "hyperlink.msg.gui_no_routes";
     public static final String GUI_NO_SERVER_MOD = "hyperlink.msg.gui_no_server_mod";
+    public static final String SYNC_INCOMPATIBLE = "hyperlink.msg.sync_incompatible";
     public static final String NOTICE_SEGMENT_END = "hyperlink.msg.notice_segment_end";
     public static final String NOTICE_DESTINATION = "hyperlink.msg.notice_destination";
     public static final String DIM_OVERWORLD = "hyperlink.msg.dim_overworld";

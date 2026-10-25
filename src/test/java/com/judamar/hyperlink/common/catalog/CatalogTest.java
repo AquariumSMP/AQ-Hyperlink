@@ -33,6 +33,52 @@ class CatalogTest {
     }
 
     @Test
+    void put_ignoresALowerVersionOfTheSameRoute() {
+        Catalog c = new Catalog();
+        Route r = closed("ruta");
+        c.put(withVersion(r, 5));
+        int revision = c.revision();
+        c.put(withVersion(r, 3));
+        assertEquals(5, c.get(r.id()).orElseThrow().version());
+        assertEquals(revision, c.revision());
+    }
+
+    @Test
+    void put_replacesWithEqualOrHigherVersion() {
+        Catalog c = new Catalog();
+        Route r = closed("ruta");
+        c.put(withVersion(r, 3));
+        int revision = c.revision();
+        c.put(new Route(r.id(), "otra", r.authorUuid(), r.status(), 3, r.createdAt(), r.updatedAt(), r.segments()));
+        assertEquals("otra", c.get(r.id()).orElseThrow().name());
+        assertTrue(c.revision() > revision);
+        c.put(withVersion(r, 5));
+        assertEquals(5, c.get(r.id()).orElseThrow().version());
+    }
+
+    @Test
+    void put_aRecreatedRouteWithANewIdIsNotBlockedByTheOldVersion() {
+        Catalog c = new Catalog();
+        Route old = closed("ruta");
+        c.put(withVersion(old, 7));
+        c.remove(old.id());
+        Route again = closed("ruta");
+        c.put(again);
+        assertEquals(1, c.all().size());
+        assertEquals(1, c.get(again.id()).orElseThrow().version());
+    }
+
+    @Test
+    void put_activeRouteSeesTheNewerVersion() {
+        Catalog c = new Catalog();
+        Route r = closed("ruta");
+        c.put(r);
+        c.activate("ruta");
+        c.put(withVersion(r, 4));
+        assertEquals(4, c.active().orElseThrow().version());
+    }
+
+    @Test
     void put_ignoresDrafts() {
         Catalog c = new Catalog();
         c.put(route("borrador", Route.Status.DRAFT, segOf(Dimension.OVERWORLD, 1)));

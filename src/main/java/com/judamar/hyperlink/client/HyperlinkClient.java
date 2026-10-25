@@ -31,10 +31,21 @@ public class HyperlinkClient implements ClientModInitializer {
         HudNotices.register();
 
         ClientPlayNetworking.registerGlobalReceiver(Protocol.HANDSHAKE, (client, handler, buf, sender) -> {
+            ClientMode mode;
             try {
-                ClientState.setMode(Handshake.decide(Protocol.VERSION, OptionalInt.of(buf.readVarInt())));
+                mode = Handshake.decide(Protocol.VERSION, OptionalInt.of(buf.readVarInt()));
             } catch (RuntimeException e) { // unreadable reply: a server speaking something we don't understand
-                ClientState.setMode(ClientMode.LOCAL_INCOMPATIBLE);
+                mode = ClientMode.LOCAL_INCOMPATIBLE;
+            }
+            ClientState.setMode(mode);
+            if (mode == ClientMode.LOCAL_INCOMPATIBLE) {
+                HyperlinkMod.LOGGER.warn("Hyperlink: the server speaks another protocol version (this client: {})", Protocol.VERSION);
+                // once per connection: the handshake is answered once
+                client.execute(() -> {
+                    if (client.player != null) {
+                        client.player.sendMessage(Text.translatable(Msg.SYNC_INCOMPATIBLE).formatted(Formatting.RED));
+                    }
+                });
             }
         });
 
@@ -78,7 +89,7 @@ public class HyperlinkClient implements ClientModInitializer {
             HudNotices.reset();
             ClientState.setMode(ClientMode.PENDING);
             if (ClientPlayNetworking.canSend(Protocol.HANDSHAKE)) {
-                // ponytail: PENDING lasts forever if the server never answers; timeout/retry is T-040 (F6)
+                // ponytail: PENDING lasts forever if a server with the mod never answers; add a timeout if that is ever seen
                 ClientPlayNetworking.send(Protocol.HANDSHAKE, PacketByteBufs.create());
             } else {
                 ClientState.setMode(ClientMode.LOCAL_NO_SERVER_MOD);

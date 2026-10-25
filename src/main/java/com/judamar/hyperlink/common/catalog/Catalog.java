@@ -21,9 +21,11 @@ public final class Catalog {
         return revision;
     }
 
-    /** Adds or replaces a route; drafts are never part of a catalog (RN-003). */
+    /** Adds or replaces a route; drafts are never part of a catalog (RN-003), and an older version never replaces a newer one. */
     public void put(Route route) {
         if (route.status() != Route.Status.CLOSED) return;
+        Route held = routes.get(route.id());
+        if (held != null && route.version() < held.version()) return;
         routes.put(route.id(), route);
         revision++;
     }
