@@ -3,6 +3,23 @@
 Fabric mod for Minecraft 1.19.4: travel routes between dimensions (Overworld → Nether → End) for AquariumSMP.
 One jar for client and server. Requires Java 17, Fabric Loader 0.19.5 and Fabric API 0.87.2+1.19.4.
 
+## Install and use
+
+1. Put `hyperlink-<version>.jar` in the `mods/` folder of the **server and of every player**: the route list, the map
+   drawing and the notices are client-side, so a server-only install shows nothing to the players. Everyone also needs
+   Fabric Loader 0.19.5 and Fabric API 0.87.2+1.19.4 on Minecraft 1.19.4 with Java 17.
+2. Xaero's is optional. For the routes on the maps use exactly **World Map 1.39.12** and **Minimap 25.2.10**; with any
+   other version the mod logs one warning and simply doesn't draw.
+3. In game, `/hyperlink` opens the route list; the full command table is below. Anyone can create, edit and delete
+   routes. Settings for the arrival notices are in `config/hyperlink.json` on each client.
+4. Each successful command is written to the server log as `Hyperlink: <player> ran "<command>"`.
+
+**Backup:** routes are plain files in `<world>/hyperlink/routes/` (one JSON per route). With the server stopped, copy that
+folder to back it up and copy it back to restore. `/hyperlink exportar` also writes a route to `hyperlink/export/`.
+
+**Not covered:** a dedicated server without the mod (the commands live in the server, so there is nothing to type);
+particles and lines drawn in the world (dropped on purpose); the maps with other Xaero's versions.
+
 ## Build and test
 
 ```
