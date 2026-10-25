@@ -26,6 +26,8 @@ User decision: **Mixin**, compatible with zoom and the rest of the map behaviour
 
 ## Minimap spike result (Task 4, done 2026-10-24): not implemented in F4
 
+> **Update:** RF-019 was implemented afterwards (commit `40dae1c`) by hooking `MinimapElementOverMapRendererHandler.render` with `@ModifyArgs` and reading its `ps`/`pc`/`zoom`/`halfViewW`/`halfViewH`/`circle` fields, with our own clipping (`RouteLines.minimapQuads`). Verified live by the user. The analysis below is the original one.
+
 `MinimapRenderer.renderMinimap` and `MinimapFBORenderer` (Minimap 25.2.10) were read the same way. Two candidate anchors exist and neither is as clean as the World Map one:
 
 - `MinimapElementOverMapRendererHandler.render` in `renderMinimap` (one call). The matrix there is only "centre of the minimap, un-scaled by the GUI factor"; zoom (`zoom * guiScale / 2` passed to `prepareRender`) and the rotation (`getRenderAngle`) are applied inside the handler, and these elements are drawn over the map **outside** the minimap's circle or square clipping, so a route line would have to be clipped by our own code for both shapes.
