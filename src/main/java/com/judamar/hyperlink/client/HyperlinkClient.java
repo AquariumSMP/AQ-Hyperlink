@@ -1,6 +1,7 @@
 package com.judamar.hyperlink.client;
 
 import com.judamar.hyperlink.HyperlinkMod;
+import com.judamar.hyperlink.client.hud.HudNotices;
 import com.judamar.hyperlink.client.screen.RouteListScreen;
 import com.judamar.hyperlink.client.state.ClientState;
 import com.judamar.hyperlink.client.xaero.XaeroHooks;
@@ -27,6 +28,7 @@ public class HyperlinkClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         XaeroHooks.verify();
+        HudNotices.register();
 
         ClientPlayNetworking.registerGlobalReceiver(Protocol.HANDSHAKE, (client, handler, buf, sender) -> {
             try {
@@ -73,6 +75,7 @@ public class HyperlinkClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             ClientState.catalog().clear();
+            HudNotices.reset();
             ClientState.setMode(ClientMode.PENDING);
             if (ClientPlayNetworking.canSend(Protocol.HANDSHAKE)) {
                 // ponytail: PENDING lasts forever if the server never answers; timeout/retry is T-040 (F6)
@@ -84,12 +87,14 @@ public class HyperlinkClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ClientState.catalog().clear();
+            HudNotices.reset();
             ClientState.setMode(ClientMode.PENDING);
         });
     }
 
     /** Activation is local to this client (RN-009): the server only relays the command. */
     private static void setActive(MinecraftClient client, UUID id) {
+        HudNotices.reset(); // a fresh activation starts from scratch, destination included
         Catalog catalog = ClientState.catalog();
         Text reply;
         if (id == null) {
