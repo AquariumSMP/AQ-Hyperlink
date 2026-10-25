@@ -6,18 +6,11 @@ import com.judamar.hyperlink.common.geom.Polyline;
 import com.judamar.hyperlink.common.geom.RouteLines;
 import com.judamar.hyperlink.common.model.Dimension;
 import com.judamar.hyperlink.common.model.Route;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.registry.RegistryKey;
 import org.joml.Matrix4f;
@@ -34,12 +27,6 @@ public final class XaeroWorldMap {
     private XaeroWorldMap() {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("hyperlink");
-
-    private static final int LINE_WIDTH_PX = 2;
-    private static final int MARKER_HALF_PX = 3;
-    private static final int[] LINE = {0x19, 0xC3, 0xE6, 0xFF};
-    private static final int[] START = {0x3D, 0xDC, 0x84, 0xFF};
-    private static final int[] END = {0xFF, 0x4D, 0x4D, 0xFF};
 
     /** {@code -Dhyperlink.xaero.profile=true} logs the mean cost of a drawn frame every 600 frames (RNF-006). */
     private static final boolean PROFILE = Boolean.getBoolean("hyperlink.xaero.profile");
@@ -101,8 +88,8 @@ public final class XaeroWorldMap {
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         double pxPerBlock = Math.abs(matrix.m00()) * MinecraftClient.getInstance().getWindow().getScaleFactor();
         if (!(pxPerBlock > 0) || Double.isInfinite(pxPerBlock)) return false;
-        double halfWidth = LINE_WIDTH_PX / 2.0 / pxPerBlock;
-        double markerHalf = MARKER_HALF_PX / pxPerBlock;
+        double halfWidth = RouteDraw.LINE_WIDTH_PX / 2.0 / pxPerBlock;
+        double markerHalf = RouteDraw.MARKER_HALF_PX / pxPerBlock;
 
         double camX = cameraX.getDouble(guiMap);
         double camZ = cameraZ.getDouble(guiMap);
@@ -127,29 +114,8 @@ public final class XaeroWorldMap {
             announced = true;
             LOGGER.info("Hyperlink: drawing the active route on Xaero's World Map");
         }
-        submit(matrix, lineEnd, markerEnd);
+        RouteDraw.submit(matrix, lineQuads, lineEnd, markerQuads, markerEnd);
         return true;
-    }
-
-    private static void submit(Matrix4f matrix, int lineEnd, int markerEnd) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull(); // quad winding depends on the segment direction
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
-        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-        for (int i = 0; i < lineEnd; i += 2) vertex(buffer, matrix, lineQuads[i], lineQuads[i + 1], LINE);
-        // markers: start then end square of every polyline, 16 floats per pair
-        for (int i = 0; i < markerEnd; i += 16) {
-            for (int v = 0; v < 8; v += 2) vertex(buffer, matrix, markerQuads[i + v], markerQuads[i + v + 1], START);
-            for (int v = 8; v < 16; v += 2) vertex(buffer, matrix, markerQuads[i + v], markerQuads[i + v + 1], END);
-        }
-        BufferRenderer.drawWithGlobalProgram(buffer.end());
-        RenderSystem.enableCull();
-    }
-
-    private static void vertex(BufferBuilder buffer, Matrix4f matrix, float x, float z, int[] rgba) {
-        buffer.vertex(matrix, x, z, 0).color(rgba[0], rgba[1], rgba[2], rgba[3]).next();
     }
 
     private static void resolve(Class<?> guiMapClass) throws ReflectiveOperationException {

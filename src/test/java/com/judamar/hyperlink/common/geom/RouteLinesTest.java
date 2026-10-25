@@ -170,4 +170,91 @@ class RouteLinesTest {
         Polyline sparse = line(new int[] {0, 50, 100, 150}, new int[] {0, 0, 0, 0});
         assertEquals(3 * 8, cull(sparse, 1, -1e9, 1e9, new float[24]));
     }
+
+    // Minimap: Xaero puts a block at x' = (ps*dx - pc*dz)*zoom, y' = (pc*dx + ps*dz)*zoom around the minimap centre.
+    // ps=1, pc=0 is north-up; ps=0, pc=1 turns it a quarter.
+
+    private static float[] minimap(Polyline l, double ps, double pc, double zoom, boolean circle, double halfW, double halfH) {
+        float[] out = new float[8 * (l.xs().length - 1)];
+        int n = RouteLines.minimapQuads(l, 0, 0, ps, pc, zoom, 1, circle, halfW, halfH, out, 0);
+        return java.util.Arrays.copyOf(out, n);
+    }
+
+    private static float max(float[] f, int axis) {
+        float m = -Float.MAX_VALUE;
+        for (int i = axis; i < f.length; i += 2) m = Math.max(m, f[i]);
+        return m;
+    }
+
+    private static float min(float[] f, int axis) {
+        float m = Float.MAX_VALUE;
+        for (int i = axis; i < f.length; i += 2) m = Math.min(m, f[i]);
+        return m;
+    }
+
+    private static final Polyline EAST = new Polyline(new int[] {0, 10}, new int[] {0, 0});
+
+    @Test
+    void minimapQuads_scalesByZoomWithSquareCaps() {
+        float[] q = minimap(EAST, 1, 0, 2, false, 100, 100);
+        assertEquals(List.of("-1.00,-1.00", "-1.00,1.00", "21.00,-1.00", "21.00,1.00"), corners(q, 0, 8));
+    }
+
+    @Test
+    void minimapQuads_followsTheRotation() {
+        float[] q = minimap(EAST, 0, 1, 2, false, 100, 100); // east becomes +y
+        assertEquals(List.of("-1.00,-1.00", "-1.00,21.00", "1.00,-1.00", "1.00,21.00"), corners(q, 0, 8));
+    }
+
+    @Test
+    void minimapQuads_squareClipsAtTheEdgeWithoutAnExtraCap() {
+        float[] q = minimap(new Polyline(new int[] {0, 100}, new int[] {0, 0}), 1, 0, 1, false, 10, 10);
+        assertEquals(10f, max(q, 0), 1e-4);
+        assertEquals(-1f, min(q, 0), 1e-4); // the unclipped start keeps its cap
+    }
+
+    @Test
+    void minimapQuads_keepsASegmentThatCrossesWithBothEndsOutside() {
+        float[] q = minimap(new Polyline(new int[] {-100, 100}, new int[] {0, 0}), 1, 0, 1, false, 10, 10);
+        assertEquals(10f, max(q, 0), 1e-4);
+        assertEquals(-10f, min(q, 0), 1e-4);
+    }
+
+    @Test
+    void minimapQuads_circleClipsAtTheRadius() {
+        float[] q = minimap(new Polyline(new int[] {0, 100}, new int[] {0, 0}), 1, 0, 1, true, 10, 10);
+        assertEquals(10f, max(q, 0), 1e-4);
+        // a diagonal that fits the square but not the circle
+        q = minimap(new Polyline(new int[] {0, 10}, new int[] {0, 10}), 1, 0, 1, true, 10, 10);
+        assertEquals(Math.sqrt(50) + Math.sqrt(0.5), max(q, 0), 1e-3); // the cut end plus half the width across
+    }
+
+    @Test
+    void minimapQuads_nothingOutsideIsWritten() {
+        assertEquals(0, minimap(new Polyline(new int[] {50, 90}, new int[] {50, 50}), 1, 0, 1, false, 10, 10).length);
+        assertEquals(0, minimap(new Polyline(new int[] {0, 10}, new int[] {20, 20}), 1, 0, 1, true, 10, 10).length);
+    }
+
+    @Test
+    void minimapQuads_farFromOriginIsExactBecauseTheCameraIsSubtractedInDouble() {
+        float[] out = new float[8];
+        int n = RouteLines.minimapQuads(new Polyline(new int[] {29_999_990, 30_000_000}, new int[] {5, 5}),
+                29_999_990, 5, 1, 0, 1, 1, false, 100, 100, out, 0);
+        assertEquals(8, n);
+        assertEquals(11f, max(out, 0), 1e-4);
+    }
+
+    @Test
+    void minimapQuads_badZoomWritesNothing() {
+        assertEquals(0, minimap(EAST, 1, 0, Double.NaN, false, 10, 10).length);
+        assertEquals(0, minimap(EAST, 1, 0, 0, false, 10, 10).length);
+    }
+
+    @Test
+    void minimapMarker_onlyWhenInsideTheShape() {
+        float[] out = new float[8];
+        assertEquals(8, RouteLines.minimapMarker(5, 0, 0, 0, 1, 0, 1, 1, false, 10, 10, out, 0));
+        assertEquals(0, RouteLines.minimapMarker(50, 0, 0, 0, 1, 0, 1, 1, false, 10, 10, out, 0));
+        assertEquals(0, RouteLines.minimapMarker(9, 9, 0, 0, 1, 0, 1, 1, true, 10, 10, out, 0));
+    }
 }
