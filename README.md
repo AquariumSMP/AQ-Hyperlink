@@ -70,6 +70,28 @@ end marker on every segment, following zoom and panning. It draws the segments o
 - All Xaero's-specific code is in `com.judamar.hyperlink.client.xaero`; Xaero's is not a compile dependency (its classes
   are reached by name and reflection), so the build needs none of its jars.
 
+## HUD notices (milestone H5)
+
+With a route active (`/hyperlink activar`), the HUD announces:
+
+- **End of a segment:** "Fin del tramo 1. Entra al portal: el siguiente tramo empieza en el Nether (15, 70, 30)." when you
+  come within the arrival radius of the last point of a segment of the dimension you are in.
+- **Destination:** "¡Has llegado a tu destino! Ruta «Nombre» completada." at the end of the last segment.
+
+A segment-end notice fires when you *enter* the radius, not while you stay inside; it fires again after you leave the
+radius (or the dimension) and come back. The destination fires once per activation. Deactivating, activating a route
+(even the same one again) or leaving the world resets it.
+
+Settings, in `config/hyperlink.json` of the game folder (created with these values on first start; a broken file means
+the defaults and one warning in the log):
+
+| Key | Default | Range |
+|---|---|---|
+| `arrivalRadius` | `5.0` blocks (3D distance) | 1 to 64 |
+| `noticeSeconds` | `10` | 1 to 60 |
+
+Particles and a line drawn in the world are not part of the mod.
+
 ## Where routes live
 
 `<world folder>/hyperlink/routes/<route-id>.json`, one file per route, written atomically (`.json.tmp` then move).
