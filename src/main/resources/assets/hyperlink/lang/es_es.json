@@ -57,5 +57,10 @@
   "hyperlink.msg.gui_close": "Cerrar",
   "hyperlink.msg.gui_no_routes": "No hay rutas que mostrar.",
   "hyperlink.msg.gui_no_server_mod": "Este servidor no tiene Hyperlink: no hay rutas compartidas.",
-  "hyperlink.msg.gui_segments": "%s tramo(s)"
+  "hyperlink.msg.gui_segments": "%s tramo(s)",
+  "hyperlink.msg.notice_segment_end": "Fin del tramo %s. Entra al portal: el siguiente tramo empieza en %s (%s, %s, %s).",
+  "hyperlink.msg.notice_destination": "¡Has llegado a tu destino! Ruta «%s» completada.",
+  "hyperlink.msg.dim_overworld": "el Overworld",
+  "hyperlink.msg.dim_nether": "el Nether",
+  "hyperlink.msg.dim_end": "el End"
 }

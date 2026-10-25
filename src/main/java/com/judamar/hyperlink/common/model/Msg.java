@@ -34,4 +34,18 @@ public final class Msg {
     public static final String GUI_CLOSE = "hyperlink.msg.gui_close";
     public static final String GUI_NO_ROUTES = "hyperlink.msg.gui_no_routes";
     public static final String GUI_NO_SERVER_MOD = "hyperlink.msg.gui_no_server_mod";
+    public static final String NOTICE_SEGMENT_END = "hyperlink.msg.notice_segment_end";
+    public static final String NOTICE_DESTINATION = "hyperlink.msg.notice_destination";
+    public static final String DIM_OVERWORLD = "hyperlink.msg.dim_overworld";
+    public static final String DIM_NETHER = "hyperlink.msg.dim_nether";
+    public static final String DIM_END = "hyperlink.msg.dim_end";
+
+    /** The translation key for a dimension's name, with its article ("el Nether"). */
+    public static String dimension(Dimension dim) {
+        return switch (dim) {
+            case OVERWORLD -> DIM_OVERWORLD;
+            case NETHER -> DIM_NETHER;
+            case END -> DIM_END;
+        };
+    }
 }
