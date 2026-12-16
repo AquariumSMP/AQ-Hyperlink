@@ -80,5 +80,9 @@
   "hyperlink.msg.gui_confirm_cancel": "¿Descartar el borrador? No se puede deshacer.",
   "hyperlink.msg.gui_prompt_name": "Nombre de la ruta",
   "hyperlink.msg.gui_prompt_file": "Archivo .json de hyperlink/import",
-  "hyperlink.msg.gui_too_long": "Comando no enviado: es demasiado largo o tiene caracteres no permitidos."
+  "hyperlink.msg.gui_too_long": "Comando no enviado: es demasiado largo o tiene caracteres no permitidos.",
+  "hyperlink.msg.gui_dim_overworld_short": "Over",
+  "hyperlink.msg.gui_dim_nether_short": "Nether",
+  "hyperlink.msg.gui_dim_end_short": "End",
+  "hyperlink.msg.gui_map_empty": "Sin puntos"
 }

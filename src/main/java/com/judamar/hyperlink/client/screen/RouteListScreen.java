@@ -2,6 +2,7 @@ package com.judamar.hyperlink.client.screen;
 
 import com.judamar.hyperlink.client.state.ClientState;
 import com.judamar.hyperlink.common.catalog.Catalog;
+import com.judamar.hyperlink.common.model.Dimension;
 import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Msg;
 import com.judamar.hyperlink.common.model.Route;
@@ -41,6 +42,9 @@ public final class RouteListScreen extends Screen {
     private ButtonWidget export;
     private ButtonWidget delete;
     private ButtonWidget[] creation;
+    private RouteMapWidget map;
+    private Dimension dimension; // null until the first init, then the one the player chose
+    private final ButtonWidget[] dimensions = new ButtonWidget[Dimension.values().length];
 
     public RouteListScreen() {
         super(Text.translatable(Msg.GUI_TITLE));
@@ -74,6 +78,18 @@ public final class RouteListScreen extends Screen {
         list.setRenderHorizontalShadows(false);
         addSelectableChild(list);
 
+        if (dimension == null) {
+            dimension = client.player == null ? Dimension.OVERWORLD
+                    : Dimension.fromWorldId(client.player.world.getRegistryKey().getValue().toString()).orElse(Dimension.OVERWORLD);
+        }
+        int mapX = left + half + 2;
+        int third = (half - 2) / 3;
+        for (Dimension d : Dimension.values()) {
+            dimensions[d.ordinal()] = addDrawableChild(ButtonWidget.builder(dimensionLabel(d), b -> dimension = d)
+                    .dimensions(mapX + d.ordinal() * third, LIST_TOP, third - 1, 16).build());
+        }
+        map = new RouteMapWidget(mapX, LIST_TOP + 18, half - 2, listBottom - LIST_TOP - 18);
+
         activate = button(Msg.GUI_ACTIVATE, column(0, w), height - 108, w, this::activateSelected);
         deactivate = button(Msg.GUI_DEACTIVATE, column(1, w), height - 108, w, catalog::deactivate);
         rename = button(Msg.GUI_RENAME, column(3, w), height - 108, w, () -> selected().ifPresent(r ->
@@ -105,6 +121,20 @@ public final class RouteListScreen extends Screen {
     private ButtonWidget button(String key, int x, int y, int w, Runnable action) {
         return addDrawableChild(ButtonWidget.builder(Text.translatable(key), b -> action.run())
                 .dimensions(x, y, w, 20).build());
+    }
+
+    /** The chosen dimension is bracketed, so it does not rest on colour. */
+    private Text dimensionLabel(Dimension d) {
+        Text name = Text.translatable(switch (d) {
+            case OVERWORLD -> Msg.GUI_DIM_OVERWORLD_SHORT;
+            case NETHER -> Msg.GUI_DIM_NETHER_SHORT;
+            case END -> Msg.GUI_DIM_END_SHORT;
+        });
+        return d == dimension ? Text.literal("[").append(name).append("]") : name;
+    }
+
+    private Optional<Route> shownRoute() {
+        return selected().or(catalog::active);
     }
 
     private void prompt(String titleKey, String initial, int maxLength, Function<String, Optional<String>> command) {
@@ -147,6 +177,7 @@ public final class RouteListScreen extends Screen {
         export.active = modify && selected;
         delete.active = modify && selected;
         for (ButtonWidget b : creation) b.active = modify;
+        for (Dimension d : Dimension.values()) dimensions[d.ordinal()].setMessage(dimensionLabel(d));
     }
 
     @Override
@@ -178,6 +209,8 @@ public final class RouteListScreen extends Screen {
                 y += 10;
             }
         }
+        map.show(shownRoute(), dimension);
+        map.render(matrices, textRenderer, delta);
         super.render(matrices, mouseX, mouseY, delta);
     }
 

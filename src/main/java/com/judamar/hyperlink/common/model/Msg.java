@@ -57,6 +57,10 @@ public final class Msg {
     public static final String GUI_PROMPT_NAME = "hyperlink.msg.gui_prompt_name";
     public static final String GUI_PROMPT_FILE = "hyperlink.msg.gui_prompt_file";
     public static final String GUI_TOO_LONG = "hyperlink.msg.gui_too_long";
+    public static final String GUI_DIM_OVERWORLD_SHORT = "hyperlink.msg.gui_dim_overworld_short";
+    public static final String GUI_DIM_NETHER_SHORT = "hyperlink.msg.gui_dim_nether_short";
+    public static final String GUI_DIM_END_SHORT = "hyperlink.msg.gui_dim_end_short";
+    public static final String GUI_MAP_EMPTY = "hyperlink.msg.gui_map_empty";
 
     /** The translation key for a dimension's name, with its article ("el Nether"). */
     public static String dimension(Dimension dim) {
