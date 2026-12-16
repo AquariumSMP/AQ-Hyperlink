@@ -257,4 +257,32 @@ class RouteLinesTest {
         assertEquals(0, RouteLines.minimapMarker(50, 0, 0, 0, 1, 0, 1, 1, false, 10, 10, out, 0));
         assertEquals(0, RouteLines.minimapMarker(9, 9, 0, 0, 1, 0, 1, 1, true, 10, 10, out, 0));
     }
+
+    @Test
+    void dashes_split_a_straight_line() {
+        Polyline line = new Polyline(new int[] {0, 10}, new int[] {0, 0});
+        List<Polyline> d = RouteLines.dashes(line, 2, 2);
+        assertEquals(3, d.size()); // 0-2, 4-6, 8-10
+        assertArrayEquals(new int[] {4, 6}, d.get(1).xs());
+    }
+
+    @Test
+    void dashes_follow_corners() {
+        Polyline corner = new Polyline(new int[] {0, 3, 3}, new int[] {0, 0, 3});
+        List<Polyline> d = RouteLines.dashes(corner, 4, 1);
+        assertArrayEquals(new int[] {0, 3, 3}, d.get(0).xs());
+        assertArrayEquals(new int[] {0, 0, 1}, d.get(0).zs());
+    }
+
+    @Test
+    void dashes_of_empty_and_single_point_lines_are_empty() {
+        assertTrue(RouteLines.dashes(new Polyline(new int[0], new int[0]), 2, 2).isEmpty());
+        assertTrue(RouteLines.dashes(new Polyline(new int[] {1}, new int[] {1}), 2, 2).isEmpty());
+    }
+
+    @Test
+    void dashes_of_a_huge_line_stay_bounded() {
+        Polyline huge = new Polyline(new int[] {-30_000_000, 30_000_000}, new int[] {0, 0});
+        assertTrue(RouteLines.dashes(huge, 2, 2).size() <= 2001);
+    }
 }

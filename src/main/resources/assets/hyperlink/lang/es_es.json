@@ -99,5 +99,7 @@
   "hyperlink.msg.gui_open_panel": "Hyperlink",
   "key.hyperlink.open_panel": "Abrir panel de Hyperlink",
   "key.hyperlink.add_point": "Añadir punto aquí",
-  "key.categories.hyperlink": "Hyperlink"
+  "key.categories.hyperlink": "Hyperlink",
+  "hyperlink.msg.gui_draft_status": "%s · tramo %s · %s punto(s)",
+  "hyperlink.msg.gui_no_draft": "sin borrador"
 }

@@ -62,7 +62,11 @@ final class RouteMapWidget {
                 here ? OptionalDouble.of(player.getZ()) : OptionalDouble.empty(), x, y, width, height, MARGIN);
 
         DrawableHelper.enableScissor(x, y, x + width, y + height);
-        drawLines(matrices, map, lines);
+        if (route.get().status() == Route.Status.DRAFT) {
+            drawLines(matrices, map, RouteLines.dashed(lines, map.scale()), RouteDraw.DRAFT);
+        } else {
+            drawLines(matrices, map, lines, RouteDraw.LINE);
+        }
         drawPoints(matrices, text, map, lines);
         if (here && map.contains(map.screenX(player.getX()), map.screenY(player.getZ()))) {
             matrices.push();
@@ -75,7 +79,7 @@ final class RouteMapWidget {
     }
 
     /** Quads are in blocks around the map's centre; the matrix does the zoom. */
-    private void drawLines(MatrixStack matrices, MapProjection map, List<Polyline> lines) {
+    private void drawLines(MatrixStack matrices, MapProjection map, List<Polyline> lines, int[] colour) {
         int floats = 0;
         for (Polyline line : lines) floats += RouteLines.maxFloats(line);
         if (quads.length < floats) quads = new float[floats];
@@ -87,7 +91,7 @@ final class RouteMapWidget {
         matrices.push();
         matrices.translate(map.screenX(map.centerX()), map.screenY(map.centerZ()), 0);
         matrices.scale((float) map.scale(), (float) map.scale(), 1);
-        RouteDraw.submit(matrices.peek().getPositionMatrix(), quads, end, quads, 0);
+        RouteDraw.submit(matrices.peek().getPositionMatrix(), quads, end, quads, 0, colour);
         matrices.pop();
     }
 

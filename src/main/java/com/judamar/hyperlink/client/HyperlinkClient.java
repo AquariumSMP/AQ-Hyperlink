@@ -12,10 +12,12 @@ import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Msg;
 import com.judamar.hyperlink.common.model.Route;
 import com.judamar.hyperlink.common.net.ClientMode;
+import com.judamar.hyperlink.common.net.DraftPacket;
 import com.judamar.hyperlink.common.net.Handshake;
 import com.judamar.hyperlink.common.net.Protocol;
 import com.judamar.hyperlink.common.query.PanelCommands;
 import com.judamar.hyperlink.common.storage.RouteJson;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.OptionalInt;
 import net.fabricmc.api.ClientModInitializer;
@@ -95,11 +97,34 @@ public class HyperlinkClient implements ClientModInitializer {
                 HyperlinkMod.LOGGER.warn("Hyperlink: ignored unreadable active packet: {}", e.toString());
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(Protocol.DRAFT, (client, handler, buf, sender) -> {
+            try {
+                String body = buf.readString(Protocol.MAX_ROUTE_JSON);
+                client.execute(() -> {
+                    try {
+                        ClientState.setDraft(DraftPacket.decode(body));
+                    } catch (InvalidRouteException e) {
+                        HyperlinkMod.LOGGER.warn("Hyperlink: ignored bad draft packet: {}", e.key());
+                    }
+                });
+            } catch (RuntimeException e) {
+                HyperlinkMod.LOGGER.warn("Hyperlink: ignored unreadable draft packet: {}", e.toString());
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Protocol.REPLY, (client, handler, buf, sender) -> {
+            try {
+                boolean error = buf.readBoolean();
+                Text reply = Objects.requireNonNull(buf.readText());
+                client.execute(() -> ClientState.setReply(reply, error));
+            } catch (RuntimeException e) {
+                HyperlinkMod.LOGGER.warn("Hyperlink: ignored unreadable reply packet: {}", e.toString());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(Protocol.OPEN_SCREEN, (client, handler, buf, sender) ->
                 client.execute(() -> client.setScreen(new RouteListScreen())));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            ClientState.catalog().clear();
+            ClientState.clearSession();
             HudNotices.reset();
             ClientState.setMode(ClientMode.PENDING);
             if (ClientPlayNetworking.canSend(Protocol.HANDSHAKE)) {
@@ -111,7 +136,7 @@ public class HyperlinkClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            ClientState.catalog().clear();
+            ClientState.clearSession();
             HudNotices.reset();
             ClientState.setMode(ClientMode.PENDING);
         });

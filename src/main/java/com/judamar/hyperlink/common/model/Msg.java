@@ -73,6 +73,8 @@ public final class Msg {
     public static final String GUI_PROMPT_XYZ = "hyperlink.msg.gui_prompt_xyz";
     public static final String GUI_BAD_XYZ = "hyperlink.msg.gui_bad_xyz";
     public static final String GUI_OPEN_PANEL = "hyperlink.msg.gui_open_panel";
+    public static final String GUI_DRAFT_STATUS = "hyperlink.msg.gui_draft_status";
+    public static final String GUI_NO_DRAFT = "hyperlink.msg.gui_no_draft";
 
     /** The translation key for a dimension's name, with its article ("el Nether"). */
     public static String dimension(Dimension dim) {

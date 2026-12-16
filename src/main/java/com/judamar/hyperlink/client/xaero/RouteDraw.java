@@ -15,7 +15,8 @@ public final class RouteDraw {
 
     public static final int LINE_WIDTH_PX = 2;
     public static final int MARKER_HALF_PX = 3;
-    private static final int[] LINE = {0x19, 0xC3, 0xE6, 0xFF};
+    public static final int[] LINE = {0x19, 0xC3, 0xE6, 0xFF};
+    public static final int[] DRAFT = {0xFF, 0xB0, 0x20, 0xFF};
     private static final int[] START = {0x3D, 0xDC, 0x84, 0xFF};
     private static final int[] END = {0xFF, 0x4D, 0x4D, 0xFF};
 

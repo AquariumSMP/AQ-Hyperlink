@@ -2,6 +2,7 @@ package com.judamar.hyperlink.client.screen;
 
 import com.judamar.hyperlink.client.state.ClientState;
 import com.judamar.hyperlink.common.catalog.Catalog;
+import com.judamar.hyperlink.common.edit.DraftActions;
 import com.judamar.hyperlink.common.model.Dimension;
 import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Msg;
@@ -93,7 +94,7 @@ public final class RouteListScreen extends Screen {
 
         activate = button(Msg.GUI_ACTIVATE, column(0, w), height - 108, w, this::activateSelected);
         deactivate = button(Msg.GUI_DEACTIVATE, column(1, w), height - 108, w, catalog::deactivate);
-        edit = button(Msg.GUI_EDIT, column(2, w), height - 108, w, () -> selected().ifPresent(r ->
+        edit = button(Msg.GUI_EDIT, column(2, w), height - 108, w, () -> editTarget().ifPresent(r ->
                 client.setScreen(new EditRouteScreen(this, r.id()))));
         rename = button(Msg.GUI_RENAME, column(3, w), height - 108, w, () -> selected().ifPresent(r ->
                 prompt(Msg.GUI_PROMPT_NAME, r.name(), Route.MAX_NAME, name -> PanelCommands.renombrar(r.name(), name))));
@@ -136,8 +137,17 @@ public final class RouteListScreen extends Screen {
         return d == dimension ? Text.literal("[").append(name).append("]") : name;
     }
 
+    private boolean draftShown() {
+        return ClientState.draft().isPresent()
+                && (ClientState.draftFocus() || selected().or(catalog::active).isEmpty());
+    }
+
     private Optional<Route> shownRoute() {
-        return selected().or(catalog::active);
+        return draftShown() ? ClientState.draft() : selected().or(catalog::active);
+    }
+
+    private Optional<Route> editTarget() {
+        return draftShown() ? ClientState.draft() : selected().or(ClientState::draft);
     }
 
     private void prompt(String titleKey, String initial, int maxLength, Function<String, Optional<String>> command) {
@@ -174,13 +184,15 @@ public final class RouteListScreen extends Screen {
         boolean selected = list.getSelectedOrNull() != null;
         activate.active = selected;
         deactivate.active = catalog.active().isPresent();
-        newRoute.active = modify;
+        DraftActions actions = DraftActions.of(ClientState.draft());
+        newRoute.active = modify && actions.start();
         importRoute.active = modify;
-        edit.active = modify && selected;
+        edit.active = modify && editTarget().isPresent();
         rename.active = modify && selected;
         export.active = modify && selected;
         delete.active = modify && selected;
-        for (ButtonWidget b : creation) b.active = modify;
+        boolean[] applies = {actions.point(), actions.segment(), actions.undo(), actions.finish(), actions.cancel()};
+        for (int i = 0; i < creation.length; i++) creation[i].active = modify && applies[i];
         for (Dimension d : Dimension.values()) dimensions[d.ordinal()].setMessage(dimensionLabel(d));
     }
 
@@ -204,7 +216,14 @@ public final class RouteListScreen extends Screen {
         list.render(matrices, mouseX, mouseY, delta);
         disableScissor();
         drawCenteredTextWithShadow(matrices, textRenderer, title, width / 2, 4, 0xFFFFFF);
-        textRenderer.drawWithShadow(matrices, Text.translatable(Msg.GUI_CREATION), left, height - 64, 0xAAAAAA);
+        Text status = ClientState.draft().map(d -> {
+            var last = d.segments().get(d.segments().size() - 1);
+            return Text.translatable(Msg.GUI_DRAFT_STATUS, d.name(), d.segments().size(), last.points().size());
+        }).orElseGet(() -> Text.translatable(Msg.GUI_NO_DRAFT));
+        textRenderer.drawWithShadow(matrices, textRenderer.trimToWidth(
+                Text.translatable(Msg.GUI_CREATION).getString() + " " + status.getString(), 2 * half),
+                left, height - 64, 0xAAAAAA);
+        PanelActions.drawReply(matrices, textRenderer, left, height - 32, 2 * half);
         if (list.isEmpty()) {
             boolean local = ClientState.mode() == ClientMode.LOCAL_NO_SERVER_MOD || ClientState.mode() == ClientMode.LOCAL_INCOMPATIBLE;
             int y = LIST_TOP + 4;
@@ -243,6 +262,13 @@ public final class RouteListScreen extends Screen {
             if (row != null) selectedId = row.route.id();
         }
 
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            boolean handled = super.keyPressed(keyCode, scanCode, modifiers);
+            if (handled) ClientState.setDraftFocus(false);
+            return handled;
+        }
+
         /** Replaces the rows, keeping the selection when that route is still listed. */
         void show(List<Route> routes, Optional<UUID> active) {
             Optional<UUID> selected = Optional.ofNullable(selectedId);
@@ -276,6 +302,7 @@ public final class RouteListScreen extends Screen {
 
             @Override
             public boolean mouseClicked(double mouseX, double mouseY, int button) {
+                ClientState.setDraftFocus(false);
                 setSelected(this);
                 return true;
             }

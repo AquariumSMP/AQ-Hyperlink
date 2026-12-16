@@ -38,12 +38,13 @@ final class EditRouteScreen extends Screen {
     }
 
     private Optional<Route> route() {
-        return ClientState.catalog().get(routeId);
+        return ClientState.catalog().get(routeId)
+                .or(() -> ClientState.draft().filter(d -> d.id().equals(routeId)));
     }
 
     @Override
     protected void init() {
-        list = new PointList(client, width, height, LIST_TOP, height - 56);
+        list = new PointList(client, width, height, LIST_TOP, height - 64);
         addSelectableChild(list);
         int x = width / 2 - 154;
         moveHere = button(Msg.GUI_MOVE_HERE, x, height - 50, () -> onPoint((r, s) ->
@@ -131,11 +132,12 @@ final class EditRouteScreen extends Screen {
     @Override
     public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
         renderBackground(matrices);
-        enableScissor(0, LIST_TOP, width, height - 56);
+        enableScissor(0, LIST_TOP, width, height - 64);
         list.render(matrices, mouseX, mouseY, delta);
         disableScissor();
         drawCenteredTextWithShadow(matrices, textRenderer,
                 Text.translatable(Msg.GUI_EDIT_TITLE, shown == null ? "" : shown.name()), width / 2, 8, 0xFFFFFF);
+        PanelActions.drawReply(matrices, textRenderer, width / 2 - 154, height - 61, 308);
         super.render(matrices, mouseX, mouseY, delta);
     }
 

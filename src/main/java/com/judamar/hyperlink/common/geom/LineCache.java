@@ -3,27 +3,24 @@ package com.judamar.hyperlink.common.geom;
 import com.judamar.hyperlink.common.model.Dimension;
 import com.judamar.hyperlink.common.model.Route;
 import java.util.List;
-import java.util.UUID;
 
-/** Remembers the polylines for one (route, version, dimension) so the render path allocates nothing per frame. */
+/** Remembers the polylines for one (route, dimension) so the render path allocates nothing per frame. */
 public final class LineCache {
-    private UUID id;
-    private int version;
+    private Route cached; // by identity: a draft changes without changing its version
     private Dimension dim;
     private List<Polyline> lines = List.of();
 
     public List<Polyline> get(Route route, Dimension dimension) {
-        if (!route.id().equals(id) || route.version() != version || dimension != dim) {
+        if (route != cached || dimension != dim) {
             lines = RouteLines.forDimension(route, dimension);
-            id = route.id();
-            version = route.version();
+            cached = route;
             dim = dimension;
         }
         return lines;
     }
 
     public void clear() {
-        id = null;
+        cached = null;
         lines = List.of();
     }
 }
