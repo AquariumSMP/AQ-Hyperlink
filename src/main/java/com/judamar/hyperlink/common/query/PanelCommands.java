@@ -73,6 +73,17 @@ public final class PanelCommands {
         return of("tramo borrar", RouteQuery.quote(route), String.valueOf(segment));
     }
 
+    /** Three integers separated by spaces or commas, as typed in the "move to" box. */
+    public static Optional<int[]> parseXyz(String text) {
+        String[] parts = text.strip().split("[\\s,]+");
+        if (parts.length != 3) return Optional.empty();
+        try {
+            return Optional.of(new int[] {Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])});
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
     private static Optional<String> at(String verb, String route, int segment, int point) {
         return of(verb, RouteQuery.quote(route), segment + " " + point);
     }

@@ -84,5 +84,16 @@
   "hyperlink.msg.gui_dim_overworld_short": "Over",
   "hyperlink.msg.gui_dim_nether_short": "Nether",
   "hyperlink.msg.gui_dim_end_short": "End",
-  "hyperlink.msg.gui_map_empty": "Sin puntos"
+  "hyperlink.msg.gui_map_empty": "Sin puntos",
+  "hyperlink.msg.gui_edit": "Editar",
+  "hyperlink.msg.gui_edit_title": "Editar «%s»",
+  "hyperlink.msg.gui_move_here": "Mover aquí",
+  "hyperlink.msg.gui_move_to": "Mover a x y z",
+  "hyperlink.msg.gui_insert_here": "Insertar aquí",
+  "hyperlink.msg.gui_delete_point": "Borrar punto",
+  "hyperlink.msg.gui_delete_segment": "Borrar tramo",
+  "hyperlink.msg.gui_point_row": "Tramo %s · %s: %s, %s, %s",
+  "hyperlink.msg.gui_confirm_delete_segment": "¿Borrar el tramo %s de «%s»?",
+  "hyperlink.msg.gui_prompt_xyz": "Posición: x y z",
+  "hyperlink.msg.gui_bad_xyz": "Escribe tres números enteros: x y z."
 }

@@ -16,11 +16,15 @@ public final class PanelActions {
     public static boolean send(MinecraftClient client, Optional<String> command) {
         if (client.player == null) return false;
         if (command.isEmpty()) {
-            client.player.sendMessage(Text.translatable(Msg.GUI_TOO_LONG).formatted(Formatting.RED), false);
+            error(client, Text.translatable(Msg.GUI_TOO_LONG));
             return false;
         }
         client.player.networkHandler.sendChatCommand(command.get());
         return true;
+    }
+
+    static void error(MinecraftClient client, Text message) {
+        if (client.player != null) client.player.sendMessage(message.copy().formatted(Formatting.RED), false);
     }
 
     /** A yes/no screen that goes back to {@code parent} either way and, unlike vanilla's, does not pause. */

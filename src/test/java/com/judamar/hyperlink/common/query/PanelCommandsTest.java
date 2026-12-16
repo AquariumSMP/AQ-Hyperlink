@@ -56,4 +56,12 @@ class PanelCommandsTest {
         assertEquals(Optional.empty(), PanelCommands.exportar("a\u00a7b"));
         assertEquals(Optional.empty(), PanelCommands.borrar("a\nb"));
     }
+
+    @Test
+    void parses_typed_coordinates() {
+        assertArrayEquals(new int[] {10, 64, -5}, PanelCommands.parseXyz(" 10, 64 -5 ").orElseThrow());
+        assertTrue(PanelCommands.parseXyz("10 64").isEmpty());
+        assertTrue(PanelCommands.parseXyz("10 64 x").isEmpty());
+        assertTrue(PanelCommands.parseXyz("10 64 99999999999").isEmpty());
+    }
 }

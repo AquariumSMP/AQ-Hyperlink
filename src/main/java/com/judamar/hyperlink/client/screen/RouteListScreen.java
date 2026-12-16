@@ -38,6 +38,7 @@ public final class RouteListScreen extends Screen {
     private ButtonWidget deactivate;
     private ButtonWidget newRoute;
     private ButtonWidget importRoute;
+    private ButtonWidget edit;
     private ButtonWidget rename;
     private ButtonWidget export;
     private ButtonWidget delete;
@@ -92,6 +93,8 @@ public final class RouteListScreen extends Screen {
 
         activate = button(Msg.GUI_ACTIVATE, column(0, w), height - 108, w, this::activateSelected);
         deactivate = button(Msg.GUI_DEACTIVATE, column(1, w), height - 108, w, catalog::deactivate);
+        edit = button(Msg.GUI_EDIT, column(2, w), height - 108, w, () -> selected().ifPresent(r ->
+                client.setScreen(new EditRouteScreen(this, r.id()))));
         rename = button(Msg.GUI_RENAME, column(3, w), height - 108, w, () -> selected().ifPresent(r ->
                 prompt(Msg.GUI_PROMPT_NAME, r.name(), Route.MAX_NAME, name -> PanelCommands.renombrar(r.name(), name))));
         export = button(Msg.GUI_EXPORT, column(0, w), height - 86, w, () -> selected().ifPresent(r ->
@@ -173,6 +176,7 @@ public final class RouteListScreen extends Screen {
         deactivate.active = catalog.active().isPresent();
         newRoute.active = modify;
         importRoute.active = modify;
+        edit.active = modify && selected;
         rename.active = modify && selected;
         export.active = modify && selected;
         delete.active = modify && selected;

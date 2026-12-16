@@ -61,6 +61,17 @@ public final class Msg {
     public static final String GUI_DIM_NETHER_SHORT = "hyperlink.msg.gui_dim_nether_short";
     public static final String GUI_DIM_END_SHORT = "hyperlink.msg.gui_dim_end_short";
     public static final String GUI_MAP_EMPTY = "hyperlink.msg.gui_map_empty";
+    public static final String GUI_EDIT = "hyperlink.msg.gui_edit";
+    public static final String GUI_EDIT_TITLE = "hyperlink.msg.gui_edit_title";
+    public static final String GUI_MOVE_HERE = "hyperlink.msg.gui_move_here";
+    public static final String GUI_MOVE_TO = "hyperlink.msg.gui_move_to";
+    public static final String GUI_INSERT_HERE = "hyperlink.msg.gui_insert_here";
+    public static final String GUI_DELETE_POINT = "hyperlink.msg.gui_delete_point";
+    public static final String GUI_DELETE_SEGMENT = "hyperlink.msg.gui_delete_segment";
+    public static final String GUI_POINT_ROW = "hyperlink.msg.gui_point_row";
+    public static final String GUI_CONFIRM_DELETE_SEGMENT = "hyperlink.msg.gui_confirm_delete_segment";
+    public static final String GUI_PROMPT_XYZ = "hyperlink.msg.gui_prompt_xyz";
+    public static final String GUI_BAD_XYZ = "hyperlink.msg.gui_bad_xyz";
 
     /** The translation key for a dimension's name, with its article ("el Nether"). */
     public static String dimension(Dimension dim) {
