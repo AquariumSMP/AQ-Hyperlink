@@ -29,5 +29,7 @@ class DraftPacketTest {
     void decode_rejects_garbage() {
         assertThrows(InvalidRouteException.class, () -> DraftPacket.decode("{"));
         assertThrows(InvalidRouteException.class, () -> DraftPacket.decode("null"));
+        String empty = DraftPacket.encode(Optional.of(route("Vacío", Route.Status.DRAFT)));
+        assertThrows(InvalidRouteException.class, () -> DraftPacket.decode(empty));
     }
 }

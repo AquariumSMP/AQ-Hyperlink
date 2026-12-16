@@ -17,11 +17,12 @@ public final class DraftPacket {
         return draft.map(RouteJson::toJson).orElse("");
     }
 
-    /** @throws InvalidRouteException for unreadable JSON or a route that is not a draft */
+    /** @throws InvalidRouteException for unreadable JSON, a route that is not a draft, or a draft with no segments */
     public static Optional<Route> decode(String body) {
         if (body.isEmpty()) return Optional.empty();
         Route route = RouteJson.fromJson(body);
-        if (route.status() != Route.Status.DRAFT) throw new InvalidRouteException(Errors.JSON_MALFORMED);
+        // Route allows a draft without segments, but the screen always reads the last one.
+        if (route.status() != Route.Status.DRAFT || route.segments().isEmpty()) throw new InvalidRouteException(Errors.JSON_MALFORMED);
         return Optional.of(route);
     }
 }
