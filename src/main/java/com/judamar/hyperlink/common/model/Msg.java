@@ -72,6 +72,7 @@ public final class Msg {
     public static final String GUI_CONFIRM_DELETE_SEGMENT = "hyperlink.msg.gui_confirm_delete_segment";
     public static final String GUI_PROMPT_XYZ = "hyperlink.msg.gui_prompt_xyz";
     public static final String GUI_BAD_XYZ = "hyperlink.msg.gui_bad_xyz";
+    public static final String GUI_OPEN_PANEL = "hyperlink.msg.gui_open_panel";
 
     /** The translation key for a dimension's name, with its article ("el Nether"). */
     public static String dimension(Dimension dim) {

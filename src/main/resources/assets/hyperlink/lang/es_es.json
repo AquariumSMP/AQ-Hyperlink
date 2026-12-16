@@ -95,5 +95,9 @@
   "hyperlink.msg.gui_point_row": "Tramo %s · %s: %s, %s, %s",
   "hyperlink.msg.gui_confirm_delete_segment": "¿Borrar el tramo %s de «%s»?",
   "hyperlink.msg.gui_prompt_xyz": "Posición: x y z",
-  "hyperlink.msg.gui_bad_xyz": "Escribe tres números enteros: x y z."
+  "hyperlink.msg.gui_bad_xyz": "Escribe tres números enteros: x y z.",
+  "hyperlink.msg.gui_open_panel": "Hyperlink",
+  "key.hyperlink.open_panel": "Abrir panel de Hyperlink",
+  "key.hyperlink.add_point": "Añadir punto aquí",
+  "key.categories.hyperlink": "Hyperlink"
 }

@@ -2,6 +2,7 @@ package com.judamar.hyperlink.client;
 
 import com.judamar.hyperlink.HyperlinkMod;
 import com.judamar.hyperlink.client.hud.HudNotices;
+import com.judamar.hyperlink.client.screen.PanelActions;
 import com.judamar.hyperlink.client.screen.RouteListScreen;
 import com.judamar.hyperlink.client.state.ClientState;
 import com.judamar.hyperlink.client.xaero.XaeroHooks;
@@ -13,22 +14,35 @@ import com.judamar.hyperlink.common.model.Route;
 import com.judamar.hyperlink.common.net.ClientMode;
 import com.judamar.hyperlink.common.net.Handshake;
 import com.judamar.hyperlink.common.net.Protocol;
+import com.judamar.hyperlink.common.query.PanelCommands;
 import com.judamar.hyperlink.common.storage.RouteJson;
 import java.util.UUID;
 import java.util.OptionalInt;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import org.lwjgl.glfw.GLFW;
 
 public class HyperlinkClient implements ClientModInitializer {
+    private static boolean mapButtonFailed;
+
     @Override
     public void onInitializeClient() {
         XaeroHooks.verify();
         HudNotices.register();
+        registerKeys();
+        registerMapButton();
 
         ClientPlayNetworking.registerGlobalReceiver(Protocol.HANDSHAKE, (client, handler, buf, sender) -> {
             ClientMode mode;
@@ -100,6 +114,37 @@ public class HyperlinkClient implements ClientModInitializer {
             ClientState.catalog().clear();
             HudNotices.reset();
             ClientState.setMode(ClientMode.PENDING);
+        });
+    }
+
+    private static void registerKeys() {
+        KeyBinding open = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hyperlink.open_panel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.hyperlink"));
+        KeyBinding point = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hyperlink.add_point", InputUtil.Type.KEYSYM, InputUtil.UNKNOWN_KEY.getCode(), "key.categories.hyperlink"));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // works without the server mod too: the panel then shows its notice
+            while (open.wasPressed()) {
+                if (client.currentScreen == null) client.setScreen(new RouteListScreen());
+            }
+            while (point.wasPressed()) {
+                if (client.currentScreen == null && ClientState.canModify()) PanelActions.send(client, PanelCommands.punto());
+            }
+        });
+    }
+
+    /** A button on Xaero's World Map, matched by class name: no compile-time dependency and no mixin. */
+    private static void registerMapButton() {
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (!screen.getClass().getName().equals("xaero.map.gui.GuiMap")) return;
+            try {
+                // x=24 clears Xaero's own 20 px buttons in the bottom-left column
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.translatable(Msg.GUI_OPEN_PANEL),
+                        b -> client.setScreen(new RouteListScreen())).dimensions(24, height - 24, 70, 20).build());
+            } catch (RuntimeException | LinkageError e) {
+                if (!mapButtonFailed) HyperlinkMod.LOGGER.error("Hyperlink: no button on Xaero's World Map: {}", e.toString(), e);
+                mapButtonFailed = true;
+            }
         });
     }
 
