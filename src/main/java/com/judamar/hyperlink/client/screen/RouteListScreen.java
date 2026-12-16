@@ -6,10 +6,12 @@ import com.judamar.hyperlink.common.model.InvalidRouteException;
 import com.judamar.hyperlink.common.model.Msg;
 import com.judamar.hyperlink.common.model.Route;
 import com.judamar.hyperlink.common.net.ClientMode;
+import com.judamar.hyperlink.common.query.PanelCommands;
 import com.judamar.hyperlink.common.query.RouteQuery;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.AlwaysSelectedEntryListWidget;
@@ -18,16 +20,27 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 
-/** Lists the catalog, filters it as you type, and activates the selected route (RF-017). Opened by {@code /hyperlink}. */
+/** The route panel: the catalog on the left and a button for everything {@code /hyperlink} does (RF-017). */
 public final class RouteListScreen extends Screen {
-    private static final int TOP = 56;
+    private static final int LIST_TOP = 40;
 
     private final Catalog catalog = ClientState.catalog();
     private TextFieldWidget search;
     private RouteList list;
+    private String query = "";
+    private UUID selectedId;
+    private int shownRevision = -1;
+    private int left; // the panel is 2 * half wide, centred
+    private int half;
+    private int listBottom;
     private ButtonWidget activate;
     private ButtonWidget deactivate;
-    private int shownRevision = -1;
+    private ButtonWidget newRoute;
+    private ButtonWidget importRoute;
+    private ButtonWidget rename;
+    private ButtonWidget export;
+    private ButtonWidget delete;
+    private ButtonWidget[] creation;
 
     public RouteListScreen() {
         super(Text.translatable(Msg.GUI_TITLE));
@@ -35,57 +48,135 @@ public final class RouteListScreen extends Screen {
 
     @Override
     protected void init() {
-        search = new TextFieldWidget(textRenderer, width / 2 - 100, 28, 200, 20, Text.translatable(Msg.GUI_SEARCH_HINT));
+        half = Math.min(width / 2 - 6, 200);
+        left = width / 2 - half;
+        listBottom = height - 112;
+        int w = (2 * half - 12) / 4;
+
+        search = new TextFieldWidget(textRenderer, left + 1, 17, half - 4, 18, Text.translatable(Msg.GUI_SEARCH_HINT));
         search.setPlaceholder(Text.translatable(Msg.GUI_SEARCH_HINT));
-        search.setChangedListener(text -> rebuild());
+        search.setMaxLength(Route.MAX_NAME);
+        search.setText(query);
+        search.setChangedListener(text -> {
+            query = text;
+            rebuild();
+        });
         addDrawableChild(search);
         setInitialFocus(search);
+        newRoute = button(Msg.GUI_NEW, column(2, w), 16, w, () -> prompt(Msg.GUI_PROMPT_NAME, "", Route.MAX_NAME,
+                PanelCommands::nueva));
+        importRoute = button(Msg.GUI_IMPORT, column(3, w), 16, w, () -> prompt(Msg.GUI_PROMPT_FILE, "", 255,
+                file -> PanelCommands.importar(file, Optional.empty())));
 
-        list = new RouteList(client, width, height, TOP, height - 40);
+        list = new RouteList(client, half - 2, height, LIST_TOP, listBottom);
+        list.setLeftPos(left);
+        list.setRenderBackground(false);
+        list.setRenderHorizontalShadows(false);
         addSelectableChild(list);
 
-        activate = addDrawableChild(ButtonWidget.builder(Text.translatable(Msg.GUI_ACTIVATE), b -> activateSelected())
-                .dimensions(width / 2 - 155, height - 28, 100, 20).build());
-        deactivate = addDrawableChild(ButtonWidget.builder(Text.translatable(Msg.GUI_DEACTIVATE), b -> catalog.deactivate())
-                .dimensions(width / 2 - 50, height - 28, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.translatable(Msg.GUI_CLOSE), b -> close())
-                .dimensions(width / 2 + 55, height - 28, 100, 20).build());
+        activate = button(Msg.GUI_ACTIVATE, column(0, w), height - 108, w, this::activateSelected);
+        deactivate = button(Msg.GUI_DEACTIVATE, column(1, w), height - 108, w, catalog::deactivate);
+        rename = button(Msg.GUI_RENAME, column(3, w), height - 108, w, () -> selected().ifPresent(r ->
+                prompt(Msg.GUI_PROMPT_NAME, r.name(), Route.MAX_NAME, name -> PanelCommands.renombrar(r.name(), name))));
+        export = button(Msg.GUI_EXPORT, column(0, w), height - 86, w, () -> selected().ifPresent(r ->
+                PanelActions.send(client, PanelCommands.exportar(r.name()))));
+        delete = button(Msg.GUI_DELETE, column(1, w), height - 86, w, () -> selected().ifPresent(r ->
+                PanelActions.confirm(client, this, Text.translatable(Msg.GUI_CONFIRM_DELETE, r.name()),
+                        () -> PanelActions.send(client, PanelCommands.borrar(r.name())))));
+
+        creation = new ButtonWidget[] {
+                button(Msg.GUI_POINT_HERE, column(0, w), height - 54, w, () -> sendAndClose(PanelCommands.punto())),
+                button(Msg.GUI_SEGMENT, column(1, w), height - 54, w, () -> sendAndClose(PanelCommands.tramo())),
+                button(Msg.GUI_UNDO, column(2, w), height - 54, w, () -> PanelActions.send(client, PanelCommands.deshacer())),
+                button(Msg.GUI_FINISH, column(3, w), height - 54, w, () -> PanelActions.send(client, PanelCommands.terminar())),
+                button(Msg.GUI_CANCEL, column(0, w), height - 22, w, () -> PanelActions.confirm(client, this,
+                        Text.translatable(Msg.GUI_CONFIRM_CANCEL),
+                        () -> PanelActions.send(client, PanelCommands.cancelar())))};
+        button(Msg.GUI_CLOSE, column(3, w), height - 22, w, this::close);
+
         rebuild();
+        updateButtons();
+    }
+
+    private int column(int i, int buttonWidth) {
+        return left + i * (buttonWidth + 4);
+    }
+
+    private ButtonWidget button(String key, int x, int y, int w, Runnable action) {
+        return addDrawableChild(ButtonWidget.builder(Text.translatable(key), b -> action.run())
+                .dimensions(x, y, w, 20).build());
+    }
+
+    private void prompt(String titleKey, String initial, int maxLength, Function<String, Optional<String>> command) {
+        client.setScreen(new TextPromptScreen(this, Text.translatable(titleKey), initial, maxLength,
+                text -> PanelActions.send(client, command.apply(text))));
+    }
+
+    private void sendAndClose(Optional<String> command) {
+        if (PanelActions.send(client, command)) close();
+    }
+
+    Optional<Route> selected() {
+        return Optional.ofNullable(list.getSelectedOrNull()).map(row -> row.route);
     }
 
     private void activateSelected() {
-        RouteList.Row row = list.getSelectedOrNull();
-        if (row == null) return;
-        try {
-            catalog.activate(row.route.name());
-            close();
-        } catch (InvalidRouteException e) {
-            rebuild(); // the route vanished between the click and now
-        }
+        selected().ifPresent(r -> {
+            try {
+                catalog.activate(r.name());
+            } catch (InvalidRouteException e) {
+                // the route vanished between the click and now; the rebuild drops it
+            }
+            rebuild();
+        });
     }
 
     private void rebuild() {
-        list.show(RouteQuery.search(catalog.all(), search.getText()), catalog.active().map(Route::id));
+        list.show(RouteQuery.search(catalog.all(), query), catalog.active().map(Route::id));
         shownRevision = catalog.revision();
+    }
+
+    private void updateButtons() {
+        boolean modify = ClientState.canModify();
+        boolean selected = list.getSelectedOrNull() != null;
+        activate.active = selected;
+        deactivate.active = catalog.active().isPresent();
+        newRoute.active = modify;
+        importRoute.active = modify;
+        rename.active = modify && selected;
+        export.active = modify && selected;
+        delete.active = modify && selected;
+        for (ButtonWidget b : creation) b.active = modify;
     }
 
     @Override
     public void tick() {
         search.tick();
         if (catalog.revision() != shownRevision) rebuild();
-        activate.active = list.getSelectedOrNull() != null;
-        deactivate.active = catalog.active().isPresent();
+        updateButtons();
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
     }
 
     @Override
     public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
         renderBackground(matrices);
+        // the list draws rows that are only partly inside it
+        enableScissor(left, LIST_TOP, left + half - 2, listBottom);
         list.render(matrices, mouseX, mouseY, delta);
-        drawCenteredTextWithShadow(matrices, textRenderer, title, width / 2, 12, 0xFFFFFF);
+        disableScissor();
+        drawCenteredTextWithShadow(matrices, textRenderer, title, width / 2, 4, 0xFFFFFF);
+        textRenderer.drawWithShadow(matrices, Text.translatable(Msg.GUI_CREATION), left, height - 64, 0xAAAAAA);
         if (list.isEmpty()) {
             boolean local = ClientState.mode() == ClientMode.LOCAL_NO_SERVER_MOD || ClientState.mode() == ClientMode.LOCAL_INCOMPATIBLE;
-            drawCenteredTextWithShadow(matrices, textRenderer,
-                    Text.translatable(local ? Msg.GUI_NO_SERVER_MOD : Msg.GUI_NO_ROUTES), width / 2, (TOP + height - 40) / 2, 0xAAAAAA);
+            int y = LIST_TOP + 4;
+            for (var line : textRenderer.wrapLines(Text.translatable(local ? Msg.GUI_NO_SERVER_MOD : Msg.GUI_NO_ROUTES), half - 8)) {
+                textRenderer.drawWithShadow(matrices, line, left + 4, y, 0xAAAAAA);
+                y += 10;
+            }
         }
         super.render(matrices, mouseX, mouseY, delta);
     }
@@ -99,9 +190,26 @@ public final class RouteListScreen extends Screen {
             return children().isEmpty();
         }
 
+        @Override
+        public int getRowWidth() {
+            return width - 12;
+        }
+
+        @Override
+        protected int getScrollbarPositionX() {
+            return right - 6;
+        }
+
+        @Override
+        public void setSelected(Row row) {
+            super.setSelected(row);
+            if (row != null) selectedId = row.route.id();
+        }
+
         /** Replaces the rows, keeping the selection when that route is still listed. */
         void show(List<Route> routes, Optional<UUID> active) {
-            Optional<UUID> selected = Optional.ofNullable(getSelectedOrNull()).map(r -> r.route.id());
+            Optional<UUID> selected = Optional.ofNullable(selectedId);
+            setSelected(null);
             clearEntries();
             for (Route r : routes) {
                 Row row = new Row(r, active.filter(r.id()::equals).isPresent());
@@ -123,9 +231,10 @@ public final class RouteListScreen extends Screen {
             public void render(MatrixStack matrices, int index, int y, int x, int entryWidth, int entryHeight,
                                int mouseX, int mouseY, boolean hovered, float tickDelta) {
                 String mark = active ? "★ " : "";
-                textRenderer.drawWithShadow(matrices, mark + route.name(), x + 4, y + 2, active ? 0x55FF55 : 0xFFFFFF);
+                textRenderer.drawWithShadow(matrices, textRenderer.trimToWidth(mark + route.name(), entryWidth - 6),
+                        x + 2, y, active ? 0x55FF55 : 0xFFFFFF);
                 textRenderer.drawWithShadow(matrices, Text.translatable(Msg.GUI_SEGMENTS, route.segments().size()),
-                        x + 4, y + 11, 0x909090);
+                        x + 2, y + 9, 0x909090);
             }
 
             @Override

@@ -40,6 +40,23 @@ public final class Msg {
     public static final String DIM_OVERWORLD = "hyperlink.msg.dim_overworld";
     public static final String DIM_NETHER = "hyperlink.msg.dim_nether";
     public static final String DIM_END = "hyperlink.msg.dim_end";
+    public static final String GUI_NEW = "hyperlink.msg.gui_new";
+    public static final String GUI_IMPORT = "hyperlink.msg.gui_import";
+    public static final String GUI_RENAME = "hyperlink.msg.gui_rename";
+    public static final String GUI_EXPORT = "hyperlink.msg.gui_export";
+    public static final String GUI_DELETE = "hyperlink.msg.gui_delete";
+    public static final String GUI_CREATION = "hyperlink.msg.gui_creation";
+    public static final String GUI_POINT_HERE = "hyperlink.msg.gui_point_here";
+    public static final String GUI_SEGMENT = "hyperlink.msg.gui_segment";
+    public static final String GUI_UNDO = "hyperlink.msg.gui_undo";
+    public static final String GUI_FINISH = "hyperlink.msg.gui_finish";
+    public static final String GUI_CANCEL = "hyperlink.msg.gui_cancel";
+    public static final String GUI_OK = "hyperlink.msg.gui_ok";
+    public static final String GUI_CONFIRM_DELETE = "hyperlink.msg.gui_confirm_delete";
+    public static final String GUI_CONFIRM_CANCEL = "hyperlink.msg.gui_confirm_cancel";
+    public static final String GUI_PROMPT_NAME = "hyperlink.msg.gui_prompt_name";
+    public static final String GUI_PROMPT_FILE = "hyperlink.msg.gui_prompt_file";
+    public static final String GUI_TOO_LONG = "hyperlink.msg.gui_too_long";
 
     /** The translation key for a dimension's name, with its article ("el Nether"). */
     public static String dimension(Dimension dim) {

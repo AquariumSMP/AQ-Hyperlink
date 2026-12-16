@@ -63,5 +63,22 @@
   "hyperlink.msg.notice_destination": "¡Has llegado a tu destino! Ruta «%s» completada.",
   "hyperlink.msg.dim_overworld": "el Overworld",
   "hyperlink.msg.dim_nether": "el Nether",
-  "hyperlink.msg.dim_end": "el End"
+  "hyperlink.msg.dim_end": "el End",
+  "hyperlink.msg.gui_new": "+ Nueva",
+  "hyperlink.msg.gui_import": "Importar",
+  "hyperlink.msg.gui_rename": "Renombrar",
+  "hyperlink.msg.gui_export": "Exportar",
+  "hyperlink.msg.gui_delete": "Borrar",
+  "hyperlink.msg.gui_creation": "Creación:",
+  "hyperlink.msg.gui_point_here": "Punto aquí",
+  "hyperlink.msg.gui_segment": "Tramo",
+  "hyperlink.msg.gui_undo": "Deshacer",
+  "hyperlink.msg.gui_finish": "Terminar",
+  "hyperlink.msg.gui_cancel": "Cancelar",
+  "hyperlink.msg.gui_ok": "Aceptar",
+  "hyperlink.msg.gui_confirm_delete": "¿Borrar la ruta «%s»? No se puede deshacer.",
+  "hyperlink.msg.gui_confirm_cancel": "¿Descartar el borrador? No se puede deshacer.",
+  "hyperlink.msg.gui_prompt_name": "Nombre de la ruta",
+  "hyperlink.msg.gui_prompt_file": "Archivo .json de hyperlink/import",
+  "hyperlink.msg.gui_too_long": "Comando no enviado: es demasiado largo o tiene caracteres no permitidos."
 }

@@ -19,6 +19,11 @@ public final class ClientState {
         return mode;
     }
 
+    /** Whether the server runs a compatible Hyperlink, so commands that change routes can work. */
+    public static boolean canModify() {
+        return mode == ClientMode.SYNCED;
+    }
+
     public static void setMode(ClientMode next) {
         if (next != mode) HyperlinkMod.LOGGER.info("Hyperlink: client mode = {}", next);
         mode = next;
