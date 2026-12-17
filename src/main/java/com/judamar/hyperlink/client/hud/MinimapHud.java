@@ -20,12 +20,20 @@ public final class MinimapHud {
     private static final Logger LOGGER = LoggerFactory.getLogger("hyperlink");
     private static final int MARGIN = 6;
 
+    private static net.minecraft.registry.RegistryKey<?> lastKey;
+    private static Dimension lastDim;
     private static MinimapSettings settings = MinimapSettings.DEFAULTS;
     private static final RouteMapWidget MAP = new RouteMapWidget(0, 0, 0, 0);
 
     public static void register() {
         settings = MinimapSettings.load(file(), message -> LOGGER.warn("Hyperlink: {}: {}", file().getFileName(), message));
         HudRenderCallback.EVENT.register(MinimapHud::render);
+    }
+
+    /** Forgets the route held for drawing: on joining and leaving a world. */
+    public static void reset() {
+        MAP.clear();
+        lastKey = null;
     }
 
     public static MinimapSettings settings() {
@@ -47,7 +55,12 @@ public final class MinimapHud {
         if (!settings.enabled() || client.options.hudHidden || client.player == null || client.world == null
                 || client.currentScreen instanceof RouteListScreen) return;
         var active = ClientState.catalog().active();
-        Dimension dim = Dimension.fromWorldId(client.world.getRegistryKey().getValue().toString()).orElse(null);
+        var key = client.world.getRegistryKey();
+        if (key != lastKey) { // the string and the lookup only when the dimension changes, not every frame
+            lastDim = Dimension.fromWorldId(key.getValue().toString()).orElse(null);
+            lastKey = key;
+        }
+        Dimension dim = lastDim;
         if (active.isEmpty() || dim == null) return;
 
         int screenW = client.getWindow().getScaledWidth();

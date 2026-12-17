@@ -5,6 +5,7 @@
   "name": "Hyperlink",
   "description": "Rutas de viaje entre dimensiones para AquariumSMP.",
   "license": "All-Rights-Reserved",
+  "icon": "assets/hyperlink/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["com.judamar.hyperlink.HyperlinkMod"],

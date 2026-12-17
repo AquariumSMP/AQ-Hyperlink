@@ -129,6 +129,7 @@ public class HyperlinkClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             ClientState.clearSession();
             HudNotices.reset();
+            MinimapHud.reset();
             ClientState.setMode(ClientMode.PENDING);
             if (ClientPlayNetworking.canSend(Protocol.HANDSHAKE)) {
                 // ponytail: PENDING lasts forever if a server with the mod never answers; add a timeout if that is ever seen

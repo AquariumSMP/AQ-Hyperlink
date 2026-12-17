@@ -1,6 +1,7 @@
 package com.judamar.hyperlink.client.xaero;
 
 import com.judamar.hyperlink.client.state.ClientState;
+import com.judamar.hyperlink.common.geom.DashCache;
 import com.judamar.hyperlink.common.geom.LineCache;
 import com.judamar.hyperlink.common.geom.Polyline;
 import com.judamar.hyperlink.common.geom.RouteLines;
@@ -42,6 +43,7 @@ public final class XaeroMinimap {
     private static Field circle;
     private static final LineCache CACHE = new LineCache();
     private static final LineCache DRAFT_CACHE = new LineCache();
+    private static final DashCache DASHES = new DashCache();
     private static float[] lineQuads = new float[0];
     private static float[] markerQuads = new float[0];
 
@@ -65,9 +67,8 @@ public final class XaeroMinimap {
         if (dim.isEmpty()) return;
         List<Polyline> lines = active.map(r -> CACHE.get(r, dim.get())).orElse(List.of());
         // a draft segment may still be empty or a single point: nothing to draw there
-        List<Polyline> drafted = draft.map(r -> DRAFT_CACHE.get(r, dim.get())).orElse(List.of()).stream()
-                .filter(line -> line.xs().length >= 2).toList();
-        if (lines.isEmpty() && drafted.isEmpty()) return;
+        List<Polyline> draftLines = draft.map(r -> DRAFT_CACHE.get(r, dim.get())).orElse(List.of());
+        if (lines.isEmpty() && draftLines.stream().noneMatch(line -> line.xs().length >= 2)) return;
 
         resolve(renderer.getClass());
         Object handler = getOverMap.invoke(minimapField.get(renderer));
@@ -91,8 +92,9 @@ public final class XaeroMinimap {
             LOGGER.info("Hyperlink: drawing routes on Xaero's Minimap");
         }
         View view = new View(pos, sin, cos, scale, halfWidth, markerHalf, round, halfW, halfH);
+        DASHES.update(draftLines, scale * pxPerUnit);
         submit(matrix, lines, lines, RouteDraw.LINE, view);
-        submit(matrix, RouteLines.dashed(drafted, scale * pxPerUnit), drafted, RouteDraw.DRAFT, view);
+        submit(matrix, DASHES.dashes(), DASHES.ends(), RouteDraw.DRAFT, view);
     }
 
     /** What the minimap shows this frame. */

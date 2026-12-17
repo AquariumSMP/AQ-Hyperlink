@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/logo.png" width="160" alt="Hyperlink"></p>
+
 # Hyperlink
 
 Fabric mod for Minecraft 1.19.4: travel routes between dimensions (Overworld → Nether → End) for AquariumSMP.

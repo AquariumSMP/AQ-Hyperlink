@@ -1,6 +1,7 @@
 package com.judamar.hyperlink.client.screen;
 
 import com.judamar.hyperlink.client.xaero.RouteDraw;
+import com.judamar.hyperlink.common.geom.DashCache;
 import com.judamar.hyperlink.common.geom.LineCache;
 import com.judamar.hyperlink.common.geom.MapProjection;
 import com.judamar.hyperlink.common.geom.Polyline;
@@ -36,6 +37,8 @@ public final class RouteMapWidget {
     private Optional<Route> route = Optional.empty();
     private Dimension dimension = Dimension.OVERWORLD;
     private float[] quads = new float[0];
+    private float[] squares = new float[0];
+    private final DashCache dashes = new DashCache();
 
     public RouteMapWidget(int x, int y, int width, int height) {
         this.x = x;
@@ -62,7 +65,8 @@ public final class RouteMapWidget {
 
     public void render(MatrixStack matrices, TextRenderer text, float tickDelta) {
         List<Polyline> lines = route.map(r -> cache.get(r, dimension)).orElse(List.of());
-        boolean empty = lines.stream().allMatch(line -> line.xs().length == 0);
+        boolean empty = true;
+        for (Polyline line : lines) if (line.xs().length > 0) empty = false;
         if (empty && hideWhenEmpty) return;
         DrawableHelper.fill(matrices, x, y, x + width, y + height, background);
         if (empty) {
@@ -81,7 +85,8 @@ public final class RouteMapWidget {
 
         DrawableHelper.enableScissor(x, y, x + width, y + height);
         if (route.get().status() == Route.Status.DRAFT) {
-            drawLines(matrices, map, RouteLines.dashed(lines, map.scale()), RouteDraw.DRAFT);
+            dashes.update(lines, map.scale());
+            drawLines(matrices, map, dashes.dashes(), RouteDraw.DRAFT);
         } else {
             drawLines(matrices, map, lines, RouteDraw.LINE);
         }
@@ -104,7 +109,8 @@ public final class RouteMapWidget {
         int end = 0;
         double halfWidth = RouteDraw.LINE_WIDTH_PX / 2.0 / map.scale();
         for (Polyline line : lines) {
-            end = RouteLines.lineQuads(line, map.centerX(), map.centerZ(), halfWidth, quads, end);
+            double view = Math.max(width, height) / 2.0 / map.scale();
+            end = RouteLines.lineQuads(line, map.centerX(), map.centerZ(), halfWidth, -view, -view, view, view, quads, end);
         }
         matrices.push();
         matrices.translate(map.screenX(map.centerX()), map.screenY(map.centerZ()), 0);
@@ -113,27 +119,46 @@ public final class RouteMapWidget {
         matrices.pop();
     }
 
-    /** Small squares on the points, "I" and "F" on the ends: told apart without colour. */
+    /** Small squares on the points (one draw call), "I" and "F" on the ends: told apart without colour. */
     private void drawPoints(MatrixStack matrices, TextRenderer text, MapProjection map, List<Polyline> lines) {
         int drawnX = Integer.MIN_VALUE;
         int drawnY = Integer.MIN_VALUE;
-        int[] first = null;
-        int[] last = null;
+        int firstX = 0;
+        int firstY = 0;
+        int lastX = 0;
+        int lastY = 0;
+        boolean any = false;
+        int end = 0;
         for (Polyline line : lines) {
+            if (squares.length < end + 8 * line.xs().length) squares = java.util.Arrays.copyOf(squares, end + 8 * line.xs().length);
             for (int i = 0; i < line.xs().length; i++) {
                 int sx = (int) Math.round(map.screenX(line.xs()[i]));
                 int sy = (int) Math.round(map.screenY(line.zs()[i]));
-                if (first == null) first = new int[] {sx, sy};
-                last = new int[] {sx, sy};
-                // one draw call per square: skip the ones that would cover the previous one
+                if (!any) {
+                    firstX = sx;
+                    firstY = sy;
+                    any = true;
+                }
+                lastX = sx;
+                lastY = sy;
+                if (!map.contains(sx, sy)) continue;
+                // skip the squares that would cover the previous one
                 if (Math.abs((long) sx - drawnX) < 3 && Math.abs((long) sy - drawnY) < 3) continue;
-                DrawableHelper.fill(matrices, sx - 1, sy - 1, sx + 2, sy + 2, 0xFFFFFFFF);
+                end = RouteLines.markerQuad(sx, sy, 0, 0, 1.5, squares, end);
                 drawnX = sx;
                 drawnY = sy;
             }
         }
-        if (first == null) return;
-        text.drawWithShadow(matrices, "I", first[0] - 1, first[1] - 9, 0x3DDC84);
-        text.drawWithShadow(matrices, "F", last[0] - 2, last[1] + 2, 0xFF4D4D);
+        if (end > 0) RouteDraw.submit(matrices.peek().getPositionMatrix(), squares, end, squares, 0, WHITE);
+        if (!any) return;
+        if (map.contains(firstX, firstY)) text.drawWithShadow(matrices, "I", firstX - 1, firstY - 9, 0x3DDC84);
+        if (map.contains(lastX, lastY)) text.drawWithShadow(matrices, "F", lastX - 2, lastY + 2, 0xFF4D4D);
+    }
+
+    /** Drops the route held for drawing: on leaving the world. */
+    public void clear() {
+        route = Optional.empty();
+        cache.clear();
+        dashes.clear();
     }
 }

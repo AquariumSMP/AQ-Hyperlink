@@ -1,6 +1,7 @@
 package com.judamar.hyperlink.client.xaero;
 
 import com.judamar.hyperlink.client.state.ClientState;
+import com.judamar.hyperlink.common.geom.DashCache;
 import com.judamar.hyperlink.common.geom.LineCache;
 import com.judamar.hyperlink.common.geom.Polyline;
 import com.judamar.hyperlink.common.geom.RouteLines;
@@ -43,6 +44,7 @@ public final class XaeroWorldMap {
     private static Method getCurrentDimensionId;
     private static final LineCache CACHE = new LineCache();
     private static final LineCache DRAFT_CACHE = new LineCache();
+    private static final DashCache DASHES = new DashCache();
     private static float[] lineQuads = new float[0];
     private static float[] markerQuads = new float[0];
 
@@ -85,9 +87,8 @@ public final class XaeroWorldMap {
         if (dim.isEmpty()) return false;
         List<Polyline> lines = active.map(r -> CACHE.get(r, dim.get())).orElse(List.of());
         // a draft segment may still be empty or a single point: nothing to draw there
-        List<Polyline> drafted = draft.map(r -> DRAFT_CACHE.get(r, dim.get())).orElse(List.of()).stream()
-                .filter(line -> line.xs().length >= 2).toList();
-        if (lines.isEmpty() && drafted.isEmpty()) return false;
+        List<Polyline> draftLines = draft.map(r -> DRAFT_CACHE.get(r, dim.get())).orElse(List.of());
+        if (lines.isEmpty() && draftLines.stream().noneMatch(line -> line.xs().length >= 2)) return false;
 
         // Framebuffer pixels per local unit (one block): the matrix gives GUI pixels, the window scale gives the rest.
         Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -107,8 +108,9 @@ public final class XaeroWorldMap {
             announced = true;
             LOGGER.info("Hyperlink: drawing routes on Xaero's World Map");
         }
+        DASHES.update(draftLines, pxPerBlock);
         submit(matrix, lines, lines, RouteDraw.LINE, camX, camZ, halfWidth, markerHalf, viewX, viewZ);
-        submit(matrix, RouteLines.dashed(drafted, pxPerBlock), drafted, RouteDraw.DRAFT,
+        submit(matrix, DASHES.dashes(), DASHES.ends(), RouteDraw.DRAFT,
                 camX, camZ, halfWidth, markerHalf, viewX, viewZ);
         return true;
     }
