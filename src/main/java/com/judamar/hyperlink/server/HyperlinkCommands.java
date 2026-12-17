@@ -69,6 +69,11 @@ final class HyperlinkCommands {
         Text apply(RouteService service, Caller caller) throws IOException;
     }
 
+    /** Commands that change routes: only ops (level 2); everyone else can list, activate and view. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<ServerCommandSource> gated(String name) {
+        return literal(name).requires(src -> src.hasPermissionLevel(2));
+    }
+
     static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 literal("hyperlink")
@@ -84,12 +89,12 @@ final class HyperlinkCommands {
                             buf.writeBoolean(false);
                             return relay(who, Protocol.ACTIVE, buf);
                         })))
-                        .then(literal("nueva").then(argument("nombre", StringArgumentType.greedyString())
+                        .then(gated("nueva").then(argument("nombre", StringArgumentType.greedyString())
                                 .executes(c -> run(c, (svc, who) -> {
                                     Route r = svc.startDraft(who.id(), StringArgumentType.getString(c, "nombre"), who.dimension());
                                     return Text.translatable(Msg.DRAFT_STARTED, r.name());
                                 }))))
-                        .then(literal("punto")
+                        .then(gated("punto")
                                 .executes(c -> run(c, (svc, who) -> {
                                     Point p = who.point();
                                     Route r = svc.addPoint(who.id(), who.dimension(), p);
@@ -120,7 +125,7 @@ final class HyperlinkCommands {
                                     svc.insertPoint(who.id(), route(c), segment(c), index(c), who.dimension(), p);
                                     return Text.translatable(Msg.POINT_INSERTED, index(c), segment(c), p.x(), p.y(), p.z());
                                 }))))))
-                        .then(literal("tramo")
+                        .then(gated("tramo")
                                 .executes(c -> run(c, (svc, who) -> {
                                     Route r = svc.closeSegment(who.id(), who.dimension());
                                     return Text.translatable(Msg.SEGMENT_CLOSED, r.segments().size(), who.dimension().id());
@@ -142,31 +147,31 @@ final class HyperlinkCommands {
                             Path out = svc.exportRoute(who.id(), route(c), HyperlinkServer.exportDir());
                             return Text.translatable(Msg.EXPORTED, route(c), out.getFileName().toString());
                         }))))
-                        .then(literal("importar").then(argument("archivo", StringArgumentType.string()).suggests(IMPORT_FILES)
+                        .then(gated("importar").then(argument("archivo", StringArgumentType.string()).suggests(IMPORT_FILES)
                                 .executes(c -> run(c, (svc, who) -> imported(svc.importRoute(who.id(),
                                         HyperlinkServer.importDir(), StringArgumentType.getString(c, "archivo"), Optional.empty()))))
                                 .then(argument("nuevo", StringArgumentType.greedyString()).executes(c -> run(c, (svc, who) ->
                                         imported(svc.importRoute(who.id(), HyperlinkServer.importDir(),
                                                 StringArgumentType.getString(c, "archivo"),
                                                 Optional.of(StringArgumentType.getString(c, "nuevo")))))))))
-                        .then(literal("deshacer").executes(c -> run(c, (svc, who) -> {
+                        .then(gated("deshacer").executes(c -> run(c, (svc, who) -> {
                             Route r = svc.undo(who.id());
                             return Text.translatable(Msg.UNDONE, currentPoints(r));
                         })))
-                        .then(literal("terminar").executes(c -> run(c, (svc, who) -> {
+                        .then(gated("terminar").executes(c -> run(c, (svc, who) -> {
                             Route r = svc.finish(who.id());
                             return Text.translatable(Msg.ROUTE_FINISHED, r.name(), r.segments().size());
                         })))
-                        .then(literal("renombrar").then(routeArg()
+                        .then(gated("renombrar").then(routeArg()
                                 .then(argument("nuevo", StringArgumentType.greedyString()).executes(c -> run(c, (svc, who) -> {
                                     Route r = svc.rename(who.id(), route(c), StringArgumentType.getString(c, "nuevo"));
                                     return Text.translatable(Msg.ROUTE_RENAMED, r.name());
                                 })))))
-                        .then(literal("borrar").then(routeArg()
+                        .then(gated("borrar").then(routeArg()
                                 .executes(c -> run(c, (svc, who) -> Text.translatable(Msg.CONFIRM_REQUIRED)))
                                 .then(literal("confirmar").executes(c -> run(c, (svc, who) ->
                                         Text.translatable(Msg.ROUTE_DELETED, svc.delete(who.id(), route(c)).name()))))))
-                        .then(literal("cancelar")
+                        .then(gated("cancelar")
                                 .executes(c -> run(c, (svc, who) -> Text.translatable(Msg.CONFIRM_REQUIRED)))
                                 .then(literal("confirmar").executes(c -> run(c, (svc, who) ->
                                         Text.translatable(Msg.DRAFT_CANCELLED, svc.cancelDraft(who.id()).name())))))));

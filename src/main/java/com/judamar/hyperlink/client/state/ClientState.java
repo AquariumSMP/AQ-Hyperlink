@@ -67,9 +67,10 @@ public final class ClientState {
         return mode;
     }
 
-    /** Whether the server runs a compatible Hyperlink, so commands that change routes can work. */
+    /** Whether the server runs a compatible Hyperlink and this player is an op, so commands that change routes can work. */
     public static boolean canModify() {
-        return mode == ClientMode.SYNCED;
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        return mode == ClientMode.SYNCED && player != null && player.hasPermissionLevel(2);
     }
 
     public static void setMode(ClientMode next) {
