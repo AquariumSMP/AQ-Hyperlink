@@ -11,4 +11,4 @@ Hyperlink guarda **rutas de viaje** entre dimensiones (Overworld → Nether → 
 - [Referencia de comandos](Comandos)
 - [Solución de problemas](Solucion-de-problemas)
 
-Versión: Minecraft 1.19.4, Fabric Loader 0.19.5, Fabric API 0.87.2+1.19.4, Java 17.
+Versión: Minecraft 1.20.1, Fabric Loader 0.19.5, Fabric API 0.92.13+1.20.1, Java 17.

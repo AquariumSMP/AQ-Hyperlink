@@ -2,14 +2,14 @@
 
 # Hyperlink
 
-Fabric mod for Minecraft 1.19.4: travel routes between dimensions (Overworld → Nether → End) for AquariumSMP.
-One jar for client and server. Requires Java 17, Fabric Loader 0.19.5 and Fabric API 0.87.2+1.19.4.
+Fabric mod for Minecraft 1.20.1: travel routes between dimensions (Overworld → Nether → End) for AquariumSMP.
+One jar for client and server. Requires Java 17, Fabric Loader 0.19.5 and Fabric API 0.92.13+1.20.1.
 
 ## Install and use
 
 1. Put `hyperlink-<version>.jar` in the `mods/` folder of the **server and of every player**: the route list, the map
    drawing and the notices are client-side, so a server-only install shows nothing to the players. Everyone also needs
-   Fabric Loader 0.19.5 and Fabric API 0.87.2+1.19.4 on Minecraft 1.19.4 with Java 17.
+   Fabric Loader 0.19.5 and Fabric API 0.92.13+1.20.1 on Minecraft 1.20.1 with Java 17.
 2. Xaero's is optional. For the routes on the maps use exactly **World Map 1.39.12** and **Minimap 25.2.10**; with any
    other version the mod logs one warning and simply doesn't draw.
 3. In game, `/hyperlink` opens the route list; the full command table is below. Anyone can create, edit and delete
@@ -151,11 +151,11 @@ A sample stored route for manual checks: `src/test/resources/demo-route/00000000
 (copy it into `<world>/hyperlink/routes/`).
 
 A plain Fabric server for the "without the mod" case: download the launcher from
-`https://meta.fabricmc.net/v2/versions/loader/1.19.4/0.19.5/<installer>/server/jar`, put Fabric API in `mods/`.
+`https://meta.fabricmc.net/v2/versions/loader/1.20.1/0.19.5/<installer>/server/jar`, put Fabric API in `mods/`.
 
-Xaero's World Map 1.39.12 and Minimap 25.2.10 (Fabric 1.19.4) go in `run/mods/` for the compatibility checks.
+Xaero's World Map 1.39.12 and Minimap 25.2.10 (Fabric 1.20) go in `run-1.20.1/mods/` for the compatibility checks.
 
 ## Releases and license
 
-Every push and pull request runs `./gradlew build` on GitHub Actions. A push to `main` also publishes a GitHub release
+Every push and pull request runs `./gradlew build` on GitHub Actions. A push to `main` or to an `mc-*` branch (one per Minecraft version: `main` is 1.19.4, `mc-1.20.1` is 1.20.1) also publishes a GitHub release
 with the jar when `mod_version` in `gradle.properties` has no release yet: bump it to ship. MIT license, see `LICENSE`.

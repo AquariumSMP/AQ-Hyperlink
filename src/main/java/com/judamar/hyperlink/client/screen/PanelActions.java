@@ -6,6 +6,7 @@ import com.judamar.hyperlink.common.query.PanelCommands;
 import java.util.Optional;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
@@ -37,8 +38,8 @@ public final class PanelActions {
     }
 
     /** The last answer in one line, red when it is an error. */
-    static void drawReply(MatrixStack matrices, TextRenderer text, int x, int y, int width) {
-        ClientState.lastReply().ifPresent(reply -> text.drawWithShadow(matrices,
+    static void drawReply(DrawContext context, TextRenderer text, int x, int y, int width) {
+        ClientState.lastReply().ifPresent(reply -> context.drawTextWithShadow(text,
                 text.trimToWidth(reply.getString().replace('\n', ' '), width), x, y,
                 ClientState.lastReplyError() ? 0xFF5555 : 0xAAAAAA));
     }

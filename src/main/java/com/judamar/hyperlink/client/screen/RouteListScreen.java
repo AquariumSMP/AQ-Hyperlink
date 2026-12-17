@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.AlwaysSelectedEntryListWidget;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 
@@ -82,7 +83,7 @@ public final class RouteListScreen extends Screen {
 
         if (dimension == null) {
             dimension = client.player == null ? Dimension.OVERWORLD
-                    : Dimension.fromWorldId(client.player.world.getRegistryKey().getValue().toString()).orElse(Dimension.OVERWORLD);
+                    : Dimension.fromWorldId(client.player.getWorld().getRegistryKey().getValue().toString()).orElse(Dimension.OVERWORLD);
         }
         int mapX = left + half + 2;
         int third = (half - 2) / 3;
@@ -210,32 +211,32 @@ public final class RouteListScreen extends Screen {
     }
 
     @Override
-    public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
-        renderBackground(matrices);
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
         // the list draws rows that are only partly inside it
-        enableScissor(left, LIST_TOP, left + half - 2, listBottom);
-        list.render(matrices, mouseX, mouseY, delta);
-        disableScissor();
-        drawCenteredTextWithShadow(matrices, textRenderer, title, width / 2, 4, 0xFFFFFF);
+        context.enableScissor(left, LIST_TOP, left + half - 2, listBottom);
+        list.render(context, mouseX, mouseY, delta);
+        context.disableScissor();
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 4, 0xFFFFFF);
         Text status = ClientState.draft().map(d -> {
             var last = d.segments().get(d.segments().size() - 1);
             return Text.translatable(Msg.GUI_DRAFT_STATUS, d.name(), d.segments().size(), last.points().size());
         }).orElseGet(() -> Text.translatable(Msg.GUI_NO_DRAFT));
-        textRenderer.drawWithShadow(matrices, textRenderer.trimToWidth(
+        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(
                 Text.translatable(Msg.GUI_CREATION).getString() + " " + status.getString(), 2 * half),
                 left, height - 64, 0xAAAAAA);
-        PanelActions.drawReply(matrices, textRenderer, left, height - 32, 2 * half);
+        PanelActions.drawReply(context, textRenderer, left, height - 32, 2 * half);
         if (list.isEmpty()) {
             boolean local = ClientState.mode() == ClientMode.LOCAL_NO_SERVER_MOD || ClientState.mode() == ClientMode.LOCAL_INCOMPATIBLE;
             int y = LIST_TOP + 4;
             for (var line : textRenderer.wrapLines(Text.translatable(local ? Msg.GUI_NO_SERVER_MOD : Msg.GUI_NO_ROUTES), half - 8)) {
-                textRenderer.drawWithShadow(matrices, line, left + 4, y, 0xAAAAAA);
+                context.drawTextWithShadow(textRenderer, line, left + 4, y, 0xAAAAAA);
                 y += 10;
             }
         }
         map.show(shownRoute(), dimension);
-        map.render(matrices, textRenderer, delta);
-        super.render(matrices, mouseX, mouseY, delta);
+        map.render(context, textRenderer, delta);
+        super.render(context, mouseX, mouseY, delta);
     }
 
     private final class RouteList extends AlwaysSelectedEntryListWidget<RouteList.Row> {
@@ -292,12 +293,12 @@ public final class RouteListScreen extends Screen {
             }
 
             @Override
-            public void render(MatrixStack matrices, int index, int y, int x, int entryWidth, int entryHeight,
+            public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight,
                                int mouseX, int mouseY, boolean hovered, float tickDelta) {
                 String mark = active ? "★ " : "";
-                textRenderer.drawWithShadow(matrices, textRenderer.trimToWidth(mark + route.name(), entryWidth - 6),
+                context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(mark + route.name(), entryWidth - 6),
                         x + 2, y, active ? 0x55FF55 : 0xFFFFFF);
-                textRenderer.drawWithShadow(matrices, Text.translatable(Msg.GUI_SEGMENTS, route.segments().size()),
+                context.drawTextWithShadow(textRenderer, Text.translatable(Msg.GUI_SEGMENTS, route.segments().size()),
                         x + 2, y + 9, 0x909090);
             }
 

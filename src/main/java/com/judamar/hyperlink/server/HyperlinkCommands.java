@@ -271,7 +271,7 @@ final class HyperlinkCommands {
             Text reply = op.apply(service.get(), new Caller(ctx, player));
             HyperlinkMod.LOGGER.info("Hyperlink: {} ran \"{}\"", player.getName().getString(), ctx.getInput());
             if (reply != null) {
-                source.sendFeedback(reply, false);
+                source.sendFeedback(() -> reply, false);
                 sendReply(player, false, reply);
             }
             return 1;

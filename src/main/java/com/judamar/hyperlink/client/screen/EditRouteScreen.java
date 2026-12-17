@@ -12,6 +12,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.AlwaysSelectedEntryListWidget;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 
@@ -130,15 +131,15 @@ final class EditRouteScreen extends Screen {
     }
 
     @Override
-    public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
-        renderBackground(matrices);
-        enableScissor(0, LIST_TOP, width, height - 64);
-        list.render(matrices, mouseX, mouseY, delta);
-        disableScissor();
-        drawCenteredTextWithShadow(matrices, textRenderer,
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
+        context.enableScissor(0, LIST_TOP, width, height - 64);
+        list.render(context, mouseX, mouseY, delta);
+        context.disableScissor();
+        context.drawCenteredTextWithShadow(textRenderer,
                 Text.translatable(Msg.GUI_EDIT_TITLE, shown == null ? "" : shown.name()), width / 2, 8, 0xFFFFFF);
-        PanelActions.drawReply(matrices, textRenderer, width / 2 - 154, height - 61, 308);
-        super.render(matrices, mouseX, mouseY, delta);
+        PanelActions.drawReply(context, textRenderer, width / 2 - 154, height - 61, 308);
+        super.render(context, mouseX, mouseY, delta);
     }
 
     private final class PointList extends AlwaysSelectedEntryListWidget<PointList.Row> {
@@ -184,9 +185,9 @@ final class EditRouteScreen extends Screen {
             }
 
             @Override
-            public void render(MatrixStack matrices, int i, int y, int x, int entryWidth, int entryHeight,
+            public void render(DrawContext context, int i, int y, int x, int entryWidth, int entryHeight,
                                int mouseX, int mouseY, boolean hovered, float tickDelta) {
-                textRenderer.drawWithShadow(matrices, label, x + 2, y, 0xFFFFFF);
+                context.drawTextWithShadow(textRenderer, label, x + 2, y, 0xFFFFFF);
             }
 
             @Override

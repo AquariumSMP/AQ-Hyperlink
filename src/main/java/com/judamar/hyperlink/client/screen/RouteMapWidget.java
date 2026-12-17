@@ -14,8 +14,8 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawableHelper;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.RotationAxis;
@@ -63,19 +63,19 @@ public final class RouteMapWidget {
         this.dimension = dimension;
     }
 
-    public void render(MatrixStack matrices, TextRenderer text, float tickDelta) {
+    public void render(DrawContext context, TextRenderer text, float tickDelta) {
         List<Polyline> lines = route.map(r -> cache.get(r, dimension)).orElse(List.of());
         boolean empty = true;
         for (Polyline line : lines) if (line.xs().length > 0) empty = false;
         if (empty && hideWhenEmpty) return;
-        DrawableHelper.fill(matrices, x, y, x + width, y + height, background);
+        context.fill( x, y, x + width, y + height, background);
         if (empty) {
-            DrawableHelper.drawCenteredTextWithShadow(matrices, text, Text.translatable(Msg.GUI_MAP_EMPTY),
+            context.drawCenteredTextWithShadow(text, Text.translatable(Msg.GUI_MAP_EMPTY),
                     x + width / 2, y + height / 2 - 4, 0xAAAAAA);
             return;
         }
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
-        boolean here = player != null && Dimension.fromWorldId(player.world.getRegistryKey().getValue().toString())
+        boolean here = player != null && Dimension.fromWorldId(player.getWorld().getRegistryKey().getValue().toString())
                 .filter(dimension::equals).isPresent();
         MapProjection map = radius > 0 && here
                 ? new MapProjection(player.getX(), player.getZ(), Math.min(width, height) / (2.0 * radius), x, y, width, height)
@@ -83,14 +83,15 @@ public final class RouteMapWidget {
                 here ? OptionalDouble.of(player.getX()) : OptionalDouble.empty(),
                 here ? OptionalDouble.of(player.getZ()) : OptionalDouble.empty(), x, y, width, height, MARGIN);
 
-        DrawableHelper.enableScissor(x, y, x + width, y + height);
+        MatrixStack matrices = context.getMatrices();
+        context.enableScissor(x, y, x + width, y + height);
         if (route.get().status() == Route.Status.DRAFT) {
             dashes.update(lines, map.scale());
-            drawLines(matrices, map, dashes.dashes(), RouteDraw.DRAFT);
+            drawLines(context, map, dashes.dashes(), RouteDraw.DRAFT);
         } else {
-            drawLines(matrices, map, lines, RouteDraw.LINE);
+            drawLines(context, map, lines, RouteDraw.LINE);
         }
-        drawPoints(matrices, text, map, lines);
+        drawPoints(context, text, map, lines);
         if (here && map.contains(map.screenX(player.getX()), map.screenY(player.getZ()))) {
             matrices.push();
             matrices.translate(map.screenX(player.getX()), map.screenY(player.getZ()), 0);
@@ -98,11 +99,12 @@ public final class RouteMapWidget {
             RouteDraw.submit(matrices.peek().getPositionMatrix(), ARROW, ARROW.length, ARROW, 0, WHITE);
             matrices.pop();
         }
-        DrawableHelper.disableScissor();
+        context.disableScissor();
     }
 
     /** Quads are in blocks around the map's centre; the matrix does the zoom. */
-    private void drawLines(MatrixStack matrices, MapProjection map, List<Polyline> lines, int[] colour) {
+    private void drawLines(DrawContext context, MapProjection map, List<Polyline> lines, int[] colour) {
+        MatrixStack matrices = context.getMatrices();
         int floats = 0;
         for (Polyline line : lines) floats += RouteLines.maxFloats(line);
         if (quads.length < floats) quads = new float[floats];
@@ -120,7 +122,8 @@ public final class RouteMapWidget {
     }
 
     /** Small squares on the points (one draw call), "I" and "F" on the ends: told apart without colour. */
-    private void drawPoints(MatrixStack matrices, TextRenderer text, MapProjection map, List<Polyline> lines) {
+    private void drawPoints(DrawContext context, TextRenderer text, MapProjection map, List<Polyline> lines) {
+        MatrixStack matrices = context.getMatrices();
         int drawnX = Integer.MIN_VALUE;
         int drawnY = Integer.MIN_VALUE;
         int firstX = 0;
@@ -151,8 +154,8 @@ public final class RouteMapWidget {
         }
         if (end > 0) RouteDraw.submit(matrices.peek().getPositionMatrix(), squares, end, squares, 0, WHITE);
         if (!any) return;
-        if (map.contains(firstX, firstY)) text.drawWithShadow(matrices, "I", firstX - 1, firstY - 9, 0x3DDC84);
-        if (map.contains(lastX, lastY)) text.drawWithShadow(matrices, "F", lastX - 2, lastY + 2, 0xFF4D4D);
+        if (map.contains(firstX, firstY)) context.drawTextWithShadow(text, "I", firstX - 1, firstY - 9, 0x3DDC84);
+        if (map.contains(lastX, lastY)) context.drawTextWithShadow(text, "F", lastX - 2, lastY + 2, 0xFF4D4D);
     }
 
     /** Drops the route held for drawing: on leaving the world. */

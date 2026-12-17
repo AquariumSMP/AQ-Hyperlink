@@ -1,7 +1,7 @@
 package com.judamar.hyperlink.client.xaero.mixin;
 
 import com.judamar.hyperlink.client.xaero.XaeroMinimap;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.DrawContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,6 +23,6 @@ public abstract class MinimapMixin {
             require = 0,
             at = @At(value = "INVOKE", target = "Lxaero/hud/minimap/element/render/over/MinimapElementOverMapRendererHandler;render"))
     private void hyperlink$drawRoute(Args args) {
-        if (args.get(0) instanceof MatrixStack matrices) XaeroMinimap.drawRoute(this, matrices, args.get(1), args.get(5));
+        if (args.get(0) instanceof DrawContext context) XaeroMinimap.drawRoute(this, context.getMatrices(), args.get(1), args.get(5));
     }
 }

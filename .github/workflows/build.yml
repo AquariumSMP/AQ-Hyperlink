@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, "mc-*"]
   pull_request:
 jobs:
   build:
@@ -16,10 +16,10 @@ jobs:
         with:
           name: hyperlink-jar
           path: build/libs/hyperlink-*.jar
-  # A push to main publishes a release when mod_version has none yet: bump gradle.properties to ship.
+  # A push to main or to an mc-* branch (one per Minecraft version) publishes a release when mod_version has none yet: bump gradle.properties to ship.
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/mc-'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

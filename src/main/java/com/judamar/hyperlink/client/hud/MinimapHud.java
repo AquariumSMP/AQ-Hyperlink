@@ -9,6 +9,7 @@ import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,7 +51,7 @@ public final class MinimapHud {
         return FabricLoader.getInstance().getConfigDir().resolve("hyperlink-minimap.json");
     }
 
-    private static void render(MatrixStack matrices, float tickDelta) {
+    private static void render(DrawContext context, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (!settings.enabled() || client.options.hudHidden || client.player == null || client.world == null
                 || client.currentScreen instanceof RouteListScreen) return;
@@ -73,6 +74,6 @@ public final class MinimapHud {
         MAP.placeOnHud(right ? screenW - size - MARGIN : MARGIN, bottom ? screenH - size - MARGIN : MARGIN,
                 size, settings.zoom(), settings.opacity());
         MAP.show(active, dim);
-        MAP.render(matrices, client.textRenderer, tickDelta);
+        MAP.render(context, client.textRenderer, tickDelta);
     }
 }

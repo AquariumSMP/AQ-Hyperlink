@@ -17,7 +17,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawableHelper;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
@@ -71,7 +71,7 @@ public final class HudNotices {
                 .ifPresent(notice -> board.show(notice, System.currentTimeMillis()));
     }
 
-    private static void render(MatrixStack matrices, float tickDelta) {
+    private static void render(DrawContext context, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (board == null || client.options.hudHidden) return;
         long now = System.currentTimeMillis();
@@ -92,11 +92,11 @@ public final class HudNotices {
         int x = (screenW - boxW) / 2;
         int y = screenH / 4;
 
-        DrawableHelper.fill(matrices, x, y, x + boxW, y + boxH, ((int) (alpha * 160)) << 24);
+        context.fill( x, y, x + boxW, y + boxH, ((int) (alpha * 160)) << 24);
         int rgb = notice.kind() == Notice.Kind.DESTINATION ? 0x55FF55 : 0xFFFFFF;
         int ty = y + 5;
         for (OrderedText line : lines) {
-            font.drawWithShadow(matrices, line, x + (boxW - font.getWidth(line)) / 2f, ty, (a << 24) | rgb);
+            context.drawTextWithShadow(font, line, x + (boxW - font.getWidth(line)) / 2, ty, (a << 24) | rgb);
             ty += lineH;
         }
     }

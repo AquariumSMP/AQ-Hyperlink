@@ -1,7 +1,7 @@
 package com.judamar.hyperlink.client.xaero.mixin;
 
 import com.judamar.hyperlink.client.xaero.XaeroWorldMap;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.DrawContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +22,7 @@ public abstract class GuiMapMixin {
             remap = false,
             require = 0,
             at = @At(value = "INVOKE", target = "Lxaero/map/element/MapElementRenderHandler;render", shift = At.Shift.BEFORE))
-    private void hyperlink$drawRoute(MatrixStack matrices, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        XaeroWorldMap.drawRoute(this, matrices);
+    private void hyperlink$drawRoute(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        XaeroWorldMap.drawRoute(this, context.getMatrices());
     }
 }
