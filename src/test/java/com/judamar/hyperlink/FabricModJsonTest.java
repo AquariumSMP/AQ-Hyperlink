@@ -35,7 +35,7 @@ class FabricModJsonTest {
         assertEquals("com.judamar.hyperlink.HyperlinkMod", entry.getAsJsonArray("main").get(0).getAsString());
         assertEquals("com.judamar.hyperlink.client.HyperlinkClient", entry.getAsJsonArray("client").get(0).getAsString());
         assertEquals(">=0.19.5", depends.get("fabricloader").getAsString());
-        assertEquals("~1.19.4", depends.get("minecraft").getAsString());
+        assertEquals("1.20.1", depends.get("minecraft").getAsString());
         assertEquals(">=17", depends.get("java").getAsString());
         assertTrue(depends.has("fabric-api"));
     }
