@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Hyperlink",
   "description": "Rutas de viaje entre dimensiones para AquariumSMP.",
-  "license": "All-Rights-Reserved",
+  "license": "MIT",
   "icon": "assets/hyperlink/icon.png",
   "environment": "*",
   "entrypoints": {

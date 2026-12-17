@@ -1,5 +1,8 @@
 name: build
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -7,4 +10,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyperlink-jar
+          path: build/libs/hyperlink-*.jar
+  # A push to main publishes a release when mod_version has none yet: bump gradle.properties to ship.
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: hyperlink-jar, path: dist }
+      - name: Create the release if this version has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(sed -n 's/^mod_version=//p' gradle.properties)"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already released"; exit 0; fi
+          gh release create "$tag" dist/hyperlink-*.jar --target "$GITHUB_SHA" --title "Hyperlink ${tag#v}" --generate-notes

@@ -154,3 +154,8 @@ A plain Fabric server for the "without the mod" case: download the launcher from
 `https://meta.fabricmc.net/v2/versions/loader/1.19.4/0.19.5/<installer>/server/jar`, put Fabric API in `mods/`.
 
 Xaero's World Map 1.39.12 and Minimap 25.2.10 (Fabric 1.19.4) go in `run/mods/` for the compatibility checks.
+
+## Releases and license
+
+Every push and pull request runs `./gradlew build` on GitHub Actions. A push to `main` also publishes a GitHub release
+with the jar when `mod_version` in `gradle.properties` has no release yet: bump it to ship. MIT license, see `LICENSE`.
