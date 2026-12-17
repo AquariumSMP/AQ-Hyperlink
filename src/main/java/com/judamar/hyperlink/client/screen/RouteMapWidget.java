@@ -20,36 +20,52 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.RotationAxis;
 
 /** The panel's own schematic map: one route, one dimension, no terrain, so it needs no Xaero's. */
-final class RouteMapWidget {
+public final class RouteMapWidget {
     private static final int MARGIN = 10;
     private static final float[] ARROW = {0, -5, 4, 4, 0, 2, -4, 4};
     private static final int[] WHITE = {0xFF, 0xFF, 0xFF, 0xFF};
 
-    private final int x;
-    private final int y;
-    private final int width;
-    private final int height;
+    private int x;
+    private int y;
+    private int width;
+    private int height;
+    private int background = 0x80000000;
+    private int radius; // blocks around the player; 0 fits the whole route
+    private boolean hideWhenEmpty;
     private final LineCache cache = new LineCache();
     private Optional<Route> route = Optional.empty();
     private Dimension dimension = Dimension.OVERWORLD;
     private float[] quads = new float[0];
 
-    RouteMapWidget(int x, int y, int width, int height) {
+    public RouteMapWidget(int x, int y, int width, int height) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
     }
 
-    void show(Optional<Route> route, Dimension dimension) {
+    /** The HUD minimap: a square that follows the player, with nothing drawn when the route has no line here. */
+    public void placeOnHud(int x, int y, int size, int radius, int opacityPercent) {
+        this.x = x;
+        this.y = y;
+        this.width = size;
+        this.height = size;
+        this.radius = radius;
+        this.background = (opacityPercent * 255 / 100) << 24;
+        this.hideWhenEmpty = true;
+    }
+
+    public void show(Optional<Route> route, Dimension dimension) {
         this.route = route;
         this.dimension = dimension;
     }
 
-    void render(MatrixStack matrices, TextRenderer text, float tickDelta) {
-        DrawableHelper.fill(matrices, x, y, x + width, y + height, 0x80000000);
+    public void render(MatrixStack matrices, TextRenderer text, float tickDelta) {
         List<Polyline> lines = route.map(r -> cache.get(r, dimension)).orElse(List.of());
-        if (lines.stream().allMatch(line -> line.xs().length == 0)) {
+        boolean empty = lines.stream().allMatch(line -> line.xs().length == 0);
+        if (empty && hideWhenEmpty) return;
+        DrawableHelper.fill(matrices, x, y, x + width, y + height, background);
+        if (empty) {
             DrawableHelper.drawCenteredTextWithShadow(matrices, text, Text.translatable(Msg.GUI_MAP_EMPTY),
                     x + width / 2, y + height / 2 - 4, 0xAAAAAA);
             return;
@@ -57,7 +73,9 @@ final class RouteMapWidget {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
         boolean here = player != null && Dimension.fromWorldId(player.world.getRegistryKey().getValue().toString())
                 .filter(dimension::equals).isPresent();
-        MapProjection map = MapProjection.fit(lines,
+        MapProjection map = radius > 0 && here
+                ? new MapProjection(player.getX(), player.getZ(), Math.min(width, height) / (2.0 * radius), x, y, width, height)
+                : MapProjection.fit(lines,
                 here ? OptionalDouble.of(player.getX()) : OptionalDouble.empty(),
                 here ? OptionalDouble.of(player.getZ()) : OptionalDouble.empty(), x, y, width, height, MARGIN);
 

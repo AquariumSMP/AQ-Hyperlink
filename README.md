@@ -111,6 +111,22 @@ the defaults and one warning in the log):
 
 Particles and a line drawn in the world are not part of the mod.
 
+## HUD minimap
+
+The active route is also drawn in a corner of the screen, with or without Xaero's: a square that follows you, north up,
+showing the segments of the dimension you are in (nothing is drawn if the route has none there). Change it from the
+panel's **Minimapa** button, or by hand in `config/hyperlink-minimap.json`:
+
+| Key | Default | Values |
+|---|---|---|
+| `enabled` | `true` | `true` / `false` |
+| `corner` | `BOTTOM_RIGHT` | `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT` |
+| `size` | `96` | 48 to 256 (the buttons cycle 64, 96, 128, 160) |
+| `zoom` | `0` | radius in blocks around you; `0` fits the whole route (buttons: 0, 32, 64, 128, 256) |
+| `opacity` | `50` | background, 10 to 100 % |
+
+The control "Mostrar/ocultar minimapa de la ruta" (unassigned) toggles it. It is hidden while the panel is open.
+
 ## Where routes live
 
 `<world folder>/hyperlink/routes/<route-id>.json`, one file per route, written atomically (`.json.tmp` then move).

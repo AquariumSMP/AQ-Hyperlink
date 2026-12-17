@@ -75,6 +75,20 @@ public final class Msg {
     public static final String GUI_OPEN_PANEL = "hyperlink.msg.gui_open_panel";
     public static final String GUI_DRAFT_STATUS = "hyperlink.msg.gui_draft_status";
     public static final String GUI_NO_DRAFT = "hyperlink.msg.gui_no_draft";
+    public static final String GUI_MINIMAP = "hyperlink.msg.gui_minimap";
+    public static final String GUI_MINIMAP_TITLE = "hyperlink.msg.gui_minimap_title";
+    public static final String GUI_MINIMAP_SHOW = "hyperlink.msg.gui_minimap_show";
+    public static final String GUI_MINIMAP_CORNER = "hyperlink.msg.gui_minimap_corner";
+    public static final String GUI_MINIMAP_SIZE = "hyperlink.msg.gui_minimap_size";
+    public static final String GUI_MINIMAP_ZOOM = "hyperlink.msg.gui_minimap_zoom";
+    public static final String GUI_MINIMAP_ZOOM_FIT = "hyperlink.msg.gui_minimap_zoom_fit";
+    public static final String GUI_MINIMAP_OPACITY = "hyperlink.msg.gui_minimap_opacity";
+    public static final String GUI_MINIMAP_ON = "hyperlink.msg.gui_minimap_on";
+    public static final String GUI_MINIMAP_OFF = "hyperlink.msg.gui_minimap_off";
+    public static final String GUI_MINIMAP_TOP_LEFT = "hyperlink.msg.gui_minimap_top_left";
+    public static final String GUI_MINIMAP_TOP_RIGHT = "hyperlink.msg.gui_minimap_top_right";
+    public static final String GUI_MINIMAP_BOTTOM_LEFT = "hyperlink.msg.gui_minimap_bottom_left";
+    public static final String GUI_MINIMAP_BOTTOM_RIGHT = "hyperlink.msg.gui_minimap_bottom_right";
 
     /** The translation key for a dimension's name, with its article ("el Nether"). */
     public static String dimension(Dimension dim) {

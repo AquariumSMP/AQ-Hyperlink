@@ -100,6 +100,7 @@ public final class RouteListScreen extends Screen {
                 prompt(Msg.GUI_PROMPT_NAME, r.name(), Route.MAX_NAME, name -> PanelCommands.renombrar(r.name(), name))));
         export = button(Msg.GUI_EXPORT, column(0, w), height - 86, w, () -> selected().ifPresent(r ->
                 PanelActions.send(client, PanelCommands.exportar(r.name()))));
+        button(Msg.GUI_MINIMAP, column(2, w), height - 86, w, () -> client.setScreen(new MinimapSettingsScreen(this)));
         delete = button(Msg.GUI_DELETE, column(1, w), height - 86, w, () -> selected().ifPresent(r ->
                 PanelActions.confirm(client, this, Text.translatable(Msg.GUI_CONFIRM_DELETE, r.name()),
                         () -> PanelActions.send(client, PanelCommands.borrar(r.name())))));

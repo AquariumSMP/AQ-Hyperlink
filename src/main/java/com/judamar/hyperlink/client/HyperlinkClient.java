@@ -2,6 +2,8 @@ package com.judamar.hyperlink.client;
 
 import com.judamar.hyperlink.HyperlinkMod;
 import com.judamar.hyperlink.client.hud.HudNotices;
+import com.judamar.hyperlink.client.hud.MinimapHud;
+import com.judamar.hyperlink.common.config.MinimapSettings;
 import com.judamar.hyperlink.client.screen.PanelActions;
 import com.judamar.hyperlink.client.screen.RouteListScreen;
 import com.judamar.hyperlink.client.state.ClientState;
@@ -43,6 +45,7 @@ public class HyperlinkClient implements ClientModInitializer {
     public void onInitializeClient() {
         XaeroHooks.verify();
         HudNotices.register();
+        MinimapHud.register();
         registerKeys();
         registerMapButton();
 
@@ -147,7 +150,10 @@ public class HyperlinkClient implements ClientModInitializer {
                 "key.hyperlink.open_panel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.hyperlink"));
         KeyBinding point = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.hyperlink.add_point", InputUtil.Type.KEYSYM, InputUtil.UNKNOWN_KEY.getCode(), "key.categories.hyperlink"));
+        KeyBinding minimap = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hyperlink.toggle_minimap", InputUtil.Type.KEYSYM, InputUtil.UNKNOWN_KEY.getCode(), "key.categories.hyperlink"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (minimap.wasPressed()) MinimapHud.change(MinimapSettings::toggled);
             // works without the server mod too: the panel then shows its notice
             while (open.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new RouteListScreen());
