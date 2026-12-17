@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Draws the active route on Xaero's World Map 1.39.12. Called from {@code GuiMapMixin} just before Xaero draws
+ * Draws the active route, and the draft dashed, on Xaero's World Map 1.39.12. Called from {@code GuiMapMixin} just before Xaero draws
  * its map elements, where the matrix already maps "blocks from the camera" to the screen (Xaero draws the player
  * arrow at {@code playerX - cameraX}), so zoom and panning come for free. Xaero's classes are not on our
  * classpath: its private fields are read by reflection, and the first failure turns drawing off for the session.
@@ -42,6 +42,7 @@ public final class XaeroWorldMap {
     private static Method getMapWorld;
     private static Method getCurrentDimensionId;
     private static final LineCache CACHE = new LineCache();
+    private static final LineCache DRAFT_CACHE = new LineCache();
     private static float[] lineQuads = new float[0];
     private static float[] markerQuads = new float[0];
 
@@ -70,7 +71,8 @@ public final class XaeroWorldMap {
     /** Returns whether anything was submitted to the GPU. */
     private static boolean draw(Object guiMap, MatrixStack matrices) throws ReflectiveOperationException {
         Optional<Route> active = ClientState.catalog().active();
-        if (active.isEmpty()) return false;
+        Optional<Route> draft = ClientState.draft();
+        if (active.isEmpty() && draft.isEmpty()) return false;
         resolve(guiMap.getClass());
 
         double zoom = scale.getDouble(guiMap);
@@ -81,8 +83,11 @@ public final class XaeroWorldMap {
         if (!(dimensionKey instanceof RegistryKey<?> key)) return false;
         Optional<Dimension> dim = Dimension.fromWorldId(key.getValue().toString());
         if (dim.isEmpty()) return false;
-        List<Polyline> lines = CACHE.get(active.get(), dim.get());
-        if (lines.isEmpty()) return false;
+        List<Polyline> lines = active.map(r -> CACHE.get(r, dim.get())).orElse(List.of());
+        // a draft segment may still be empty or a single point: nothing to draw there
+        List<Polyline> drafted = draft.map(r -> DRAFT_CACHE.get(r, dim.get())).orElse(List.of()).stream()
+                .filter(line -> line.xs().length >= 2).toList();
+        if (lines.isEmpty() && drafted.isEmpty()) return false;
 
         // Framebuffer pixels per local unit (one block): the matrix gives GUI pixels, the window scale gives the rest.
         Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -97,25 +102,36 @@ public final class XaeroWorldMap {
         var window = MinecraftClient.getInstance().getWindow();
         double viewX = window.getFramebufferWidth() / pxPerBlock;
         double viewZ = window.getFramebufferHeight() / pxPerBlock;
+
+        if (!announced) {
+            announced = true;
+            LOGGER.info("Hyperlink: drawing routes on Xaero's World Map");
+        }
+        submit(matrix, lines, lines, RouteDraw.LINE, camX, camZ, halfWidth, markerHalf, viewX, viewZ);
+        submit(matrix, RouteLines.dashed(drafted, pxPerBlock), drafted, RouteDraw.DRAFT,
+                camX, camZ, halfWidth, markerHalf, viewX, viewZ);
+        return true;
+    }
+
+    /** Strokes {@code strokes} and marks both ends of each of {@code ends}. */
+    private static void submit(Matrix4f matrix, List<Polyline> strokes, List<Polyline> ends, int[] colour,
+                               double camX, double camZ, double halfWidth, double markerHalf, double viewX, double viewZ) {
+        if (ends.isEmpty()) return;
         int lineFloats = 0;
-        for (Polyline line : lines) lineFloats += RouteLines.maxFloats(line);
+        for (Polyline line : strokes) lineFloats += RouteLines.maxFloats(line);
         if (lineQuads.length < lineFloats) lineQuads = new float[lineFloats];
-        if (markerQuads.length < 16 * lines.size()) markerQuads = new float[16 * lines.size()];
+        if (markerQuads.length < 16 * ends.size()) markerQuads = new float[16 * ends.size()];
         int lineEnd = 0;
         int markerEnd = 0;
-        for (Polyline line : lines) {
+        for (Polyline line : strokes) {
             lineEnd = RouteLines.lineQuads(line, camX, camZ, halfWidth, -viewX, -viewZ, viewX, viewZ, lineQuads, lineEnd);
+        }
+        for (Polyline line : ends) {
             int last = line.xs().length - 1;
             markerEnd = RouteLines.markerQuad(line.xs()[0], line.zs()[0], camX, camZ, markerHalf, markerQuads, markerEnd);
             markerEnd = RouteLines.markerQuad(line.xs()[last], line.zs()[last], camX, camZ, markerHalf, markerQuads, markerEnd);
         }
-
-        if (!announced) {
-            announced = true;
-            LOGGER.info("Hyperlink: drawing the active route on Xaero's World Map");
-        }
-        RouteDraw.submit(matrix, lineQuads, lineEnd, markerQuads, markerEnd);
-        return true;
+        RouteDraw.submit(matrix, lineQuads, lineEnd, markerQuads, markerEnd, colour);
     }
 
     private static void resolve(Class<?> guiMapClass) throws ReflectiveOperationException {

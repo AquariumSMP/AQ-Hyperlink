@@ -270,14 +270,31 @@ final class HyperlinkCommands {
         try {
             Text reply = op.apply(service.get(), new Caller(ctx, player));
             HyperlinkMod.LOGGER.info("Hyperlink: {} ran \"{}\"", player.getName().getString(), ctx.getInput());
-            if (reply != null) source.sendFeedback(reply, false);
+            if (reply != null) {
+                source.sendFeedback(reply, false);
+                sendReply(player, false, reply);
+            }
             return 1;
         } catch (InvalidRouteException e) {
-            source.sendError(Text.translatable(e.key(), e.args()));
+            fail(source, player, Text.translatable(e.key(), e.args()));
         } catch (IOException e) {
             HyperlinkMod.LOGGER.error("Hyperlink: could not save a route", e);
-            source.sendError(Text.translatable(Errors.IO_ERROR));
+            fail(source, player, Text.translatable(Errors.IO_ERROR));
         }
         return 0;
+    }
+
+    private static void fail(ServerCommandSource source, ServerPlayerEntity player, Text error) {
+        source.sendError(error);
+        sendReply(player, true, error);
+    }
+
+    /** The same answer the chat gets, for the panel of a player with the mod. */
+    private static void sendReply(ServerPlayerEntity player, boolean error, Text text) {
+        if (!HyperlinkServer.isSynced(player.getUuid())) return;
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeBoolean(error);
+        buf.writeText(text);
+        ServerPlayNetworking.send(player, Protocol.REPLY, buf);
     }
 }

@@ -35,8 +35,10 @@ class HandshakeTest {
     }
 
     @Test
-    void this_build_speaks_protocol_1() {
-        assertEquals(1, Protocol.VERSION);
+    void this_build_speaks_protocol_2() {
+        assertEquals(2, Protocol.VERSION);
+        assertEquals("hyperlink:draft", Protocol.DRAFT.toString());
+        assertEquals("hyperlink:reply", Protocol.REPLY.toString());
         assertEquals("hyperlink:handshake", Protocol.HANDSHAKE.toString());
     }
 }

@@ -6,7 +6,7 @@ public final class Protocol {
     private Protocol() {}
 
     /** Bump on any incompatible change to the packets. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** Client -> server: empty hello. Server -> client: varint {@link #VERSION}. */
     public static final Identifier HANDSHAKE = new Identifier("hyperlink", "handshake");
@@ -29,4 +29,10 @@ public final class Protocol {
 
     /** Server -> client, empty: open the route list screen. */
     public static final Identifier OPEN_SCREEN = new Identifier("hyperlink", "open_screen");
+
+    /** Server -> author only: their draft as route JSON, or "" for none; after the handshake and on every change. */
+    public static final Identifier DRAFT = new Identifier("hyperlink", "draft");
+
+    /** Server -> player: boolean error, then the {@code Text} a command answered with. */
+    public static final Identifier REPLY = new Identifier("hyperlink", "reply");
 }

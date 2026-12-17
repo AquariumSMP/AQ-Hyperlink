@@ -7,6 +7,7 @@ import com.judamar.hyperlink.common.storage.RouteStore;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Optional;
+import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -42,6 +43,12 @@ public final class HyperlinkServer {
         return Optional.ofNullable(service);
     }
 
+    /** Whether this player's client did the mod handshake. Server thread only. */
+    static boolean isSynced(UUID player) {
+        RouteSync current = sync;
+        return current != null && current.isSynced(player);
+    }
+
     public static void init() {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             Path root = server.getSavePath(WorldSavePath.ROOT).normalize().resolve("hyperlink");
@@ -51,7 +58,7 @@ public final class HyperlinkServer {
             RouteStore s = new RouteStore(dir);
             int loaded = s.load().loaded();
             store = s;
-            RouteSync routeSync = new RouteSync(server);
+            RouteSync routeSync = new RouteSync(server, s);
             sync = routeSync;
             service = new RouteService(s, Clock.systemUTC(), routeSync);
             HyperlinkMod.LOGGER.info("Hyperlink: {} route(s) loaded from {}", loaded, dir);

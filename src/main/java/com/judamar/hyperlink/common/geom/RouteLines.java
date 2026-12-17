@@ -32,6 +32,63 @@ public final class RouteLines {
         return List.copyOf(lines);
     }
 
+    private static final int MAX_DASHES = 2000;
+
+    /** The dashes to stroke for a draft on a map: 4 px long, 3 px apart, but never under 2 blocks (points are ints). */
+    public static List<Polyline> dashed(List<Polyline> lines, double pixelsPerBlock) {
+        List<Polyline> out = new ArrayList<>();
+        for (Polyline line : lines) {
+            out.addAll(dashes(line, Math.max(2, 4 / pixelsPerBlock), Math.max(2, 3 / pixelsPerBlock)));
+        }
+        return out;
+    }
+
+    /** Cuts a line into pieces of length {@code dash} separated by {@code gap} blocks, following its corners. */
+    public static List<Polyline> dashes(Polyline line, double dash, double gap) {
+        int[] xs = line.xs();
+        int[] zs = line.zs();
+        if (xs.length < 2) return List.of();
+        double total = 0;
+        for (int i = 1; i < xs.length; i++) total += Math.hypot((double) xs[i] - xs[i - 1], (double) zs[i] - zs[i - 1]);
+        // shortcut: a very long line gets longer dashes instead of millions of them; clip to the view if that shows
+        double stretch = Math.max(1, total / (MAX_DASHES * (dash + gap)));
+        dash *= stretch;
+        gap *= stretch;
+
+        List<Polyline> out = new ArrayList<>();
+        List<int[]> piece = new ArrayList<>();
+        piece.add(new int[] {xs[0], zs[0]});
+        boolean on = true;
+        double left = dash; // blocks to the next cut
+        for (int i = 1; i < xs.length; i++) {
+            double dx = (double) xs[i] - xs[i - 1];
+            double dz = (double) zs[i] - zs[i - 1];
+            double length = Math.hypot(dx, dz);
+            double done = 0;
+            while (length - done > left) {
+                done += left;
+                int[] cut = {(int) Math.round(xs[i - 1] + dx * done / length), (int) Math.round(zs[i - 1] + dz * done / length)};
+                if (on) {
+                    piece.add(cut);
+                    emit(piece, out);
+                }
+                piece.clear();
+                on = !on;
+                if (on) piece.add(cut);
+                left = on ? dash : gap;
+            }
+            left -= length - done;
+            if (on) piece.add(new int[] {xs[i], zs[i]});
+        }
+        if (on) emit(piece, out);
+        return out;
+    }
+
+    private static void emit(List<int[]> piece, List<Polyline> out) {
+        if (piece.size() < 2) return;
+        out.add(new Polyline(piece.stream().mapToInt(p -> p[0]).toArray(), piece.stream().mapToInt(p -> p[1]).toArray()));
+    }
+
     /** Floats needed to hold every quad of the line (8 per segment). */
     public static int maxFloats(Polyline line) {
         return 8 * Math.max(0, line.xs().length - 1);

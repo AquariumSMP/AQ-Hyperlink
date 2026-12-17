@@ -48,4 +48,13 @@ class LineCacheTest {
         c.clear();
         assertNotSame(first, c.get(r, Dimension.NETHER));
     }
+
+    /** A draft keeps its version while it is edited: a newer copy has to be noticed anyway. */
+    @Test
+    void newCopyWithSameVersionRecomputes() {
+        LineCache c = new LineCache();
+        Route r = vacasetasStorage();
+        List<Polyline> first = c.get(r, Dimension.NETHER);
+        assertNotSame(first, c.get(withVersion(r, r.version()), Dimension.NETHER));
+    }
 }
